@@ -10,11 +10,18 @@ export interface Sessie {
   /** Paneel 06, stap 1 geslaagd: pas dan mag de dienstkaart zichtbaar worden. */
   dienstkaart: boolean;
   invoer: Invoer;
+  /** Eerste keer openen per paneel; daarna loopt de wachttijd van de hintknop. */
+  geopend: Partial<Record<PaneelNr, number>>;
+  /** Aantal getoonde hints per paneel. */
+  hints: Partial<Record<PaneelNr, number>>;
 }
 
 export function nieuweSessie(id: string, nu: number): Sessie {
-  return { versie: 1, id, start: nu, eind: null, opgelost: 0, dienstkaart: false, invoer: structuredClone(LEGE_INVOER) };
+  return { versie: 1, id, start: nu, eind: null, opgelost: 0, dienstkaart: false, invoer: structuredClone(LEGE_INVOER), geopend: {}, hints: {} };
 }
+
+/** Onthoudt wanneer een paneel voor het eerst is geopend. */
+export const opende = (s: Sessie, nr: PaneelNr, nu: number): Sessie => (s.geopend[nr] === undefined ? { ...s, geopend: { ...s.geopend, [nr]: nu } } : s);
 
 export const verstreken = (s: Sessie, nu: number) => Math.max(0, (s.eind ?? nu) - s.start);
 

@@ -14,7 +14,7 @@ const lokaal = () => window.localStorage, tab = () => window.sessionStorage;
 
 function ontleed(tekst: string | null | undefined): Sessie | null {
   if (!tekst) return null;
-  try { const s = JSON.parse(tekst) as Sessie; return s?.versie === 1 && typeof s.start === "number" && s.invoer ? s : null; } catch { return null; }
+  try { const s = JSON.parse(tekst) as Sessie; return s?.versie === 1 && typeof s.start === "number" && s.invoer ? { ...s, geopend: s.geopend ?? {}, hints: s.hints ?? {} } : null; } catch { return null; }
 }
 
 export const sleutel = (id: string) => PRE + id;

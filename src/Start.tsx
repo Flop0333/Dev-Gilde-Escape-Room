@@ -7,7 +7,7 @@ export function Start({ hervat, start, kies }: { hervat: Sessie[]; start: () => 
       <p className="start__dienst">Dienstbevel, nachtploeg 1977</p>
       <h2 id="start-kop">Houd de centrale draaiend</h2>
       <p>De controlekamer staat in brand en de telex ratelt. De Russische hackersgroep Rode Ruis is binnengedrongen in zes systemen.</p>
-      <p>Herstel de panelen één voor één. Iedere reparatie zet de indringers een systeem uit en opent het volgende paneel. De panelen staan verspreid door de kamer. Loop rond, praat met elkaar en kijk ook buiten het scherm goed om je heen.</p>
+      <p>Herstel de panelen één voor één. Iedere reparatie zet de indringers een systeem uit en opent het volgende paneel. Zoek zelf uit hoe. Praat met elkaar en kijk ook buiten het scherm goed om je heen.</p>
       <p>Een verkeerde poging kost geen voortgang. De klok loopt vanaf Start, zonder tijdslimiet.</p>
       <div className="rij">
         <button className="knop knop--groot knop--start" onClick={start}>Start</button>

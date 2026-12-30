@@ -4,11 +4,11 @@ import { Dialoog } from "./Dialoog";
 import { Kamer, Lijst } from "./Kamer";
 import { ONDERSCHEPT, PANELEN, statusVanPaneel, TICKER, type PaneelNr } from "./spel/panelen";
 import { bewaar, huidige, koppel, laad, nieuweCode, openSessies, sleutel, verwijder } from "./spel/opslag";
-import { klok, nieuweSessie, test, verstreken, type Sessie } from "./spel/sessie";
+import { klok, nieuweSessie, opende, test, verstreken, type Sessie } from "./spel/sessie";
 import type { Uitslag } from "./spel/validatie";
 import { Spelleider } from "./Spelleider";
 import { Start } from "./Start";
-import { PaneelDialoog } from "./puzzels/PaneelDialoog";
+import { Console } from "./puzzels/Console";
 
 function useHash() {
   const [h, zet] = useState(location.hash);
@@ -29,6 +29,7 @@ export function App() {
   const [lijst, zetLijst] = useState(false);
   const [reset, zetReset] = useState(false);
   const [einde, zetEinde] = useState(() => !!huidige()?.eind);
+  const [wijs, zetWijs] = useState<{ nr: PaneelNr } | null>(null), opener = useRef<HTMLElement | null>(null);
   const ref = useRef(sessie); ref.current = sessie;
 
   const wijzig = useCallback((s: Sessie) => { ref.current = s; bewaar(s); zetSessie(s); }, []);
@@ -44,8 +45,12 @@ export function App() {
 
   const opgelost = sessie?.opgelost ?? 0;
   const toets = (nr: PaneelNr): Uitslag => { const r = test(ref.current!, nr, Date.now()); if (r.sessie !== ref.current) wijzig(r.sessie); return r.uitslag; };
-  const kies = (nr: PaneelNr) => { if (statusVanPaneel(nr, ref.current?.opgelost ?? 0) !== "geblokkeerd") zetOpen(nr); };
-  const sluit = () => { const klaar = open === 6 && ref.current?.eind; zetOpen(null); if (klaar) zetEinde(true); };
+  const kies = (nr: PaneelNr) => { if (statusVanPaneel(nr, ref.current?.opgelost ?? 0) !== "geblokkeerd" && ref.current) { wijzig(opende(ref.current, nr, Date.now())); opener.current = document.activeElement as HTMLElement | null; zetOpen(nr); } };
+  const sluit = (volgende = false) => {
+    const klaar = open === 6 && ref.current?.eind, nr = ref.current?.opgelost ?? 0; zetOpen(null); if (klaar) { zetEinde(true); return; }
+    if (volgende && nr < 6) zetWijs({ nr: (nr + 1) as PaneelNr }); const o = opener.current, terug = volgende && nr < 6 ? nr : (open ?? 1) - 1;
+    requestAnimationFrame(() => (o?.isConnected ? o : document.querySelectorAll<HTMLElement>(".lijst button")[terug])?.focus());
+  };
 
   return (
     <div className={`app ${sessie ? "" : "app--start"}`}>
@@ -58,16 +63,17 @@ export function App() {
           </div>
           <Klok sessie={sessie} />
           <nav className="balk__knoppen" aria-label="Spel">
-            <button className="knop knop--weergave" aria-pressed={lijst} onClick={() => zetLijst(!lijst)}>Lijstweergave</button>
+            <button className="knop knop--weergave" aria-pressed={lijst} onClick={() => { zetOpen(null); zetLijst(!lijst); }}>Lijstweergave</button>
             {sessie.eind && <button className="knop" onClick={() => zetEinde(true)}>Eindscherm</button>}
             <button className="knop" onClick={() => zetReset(true)}>Opnieuw beginnen</button>
           </nav>
         </>}
       </header>
 
-      <main className={`vloer ${lijst ? "vloer--lijst" : ""}`}>
-        <Kamer sessieId={sessie?.id ?? null} opgelost={opgelost} pauze={!!open || reset || (einde && !!sessie?.eind)} verborgen={lijst && !!sessie} kies={kies} />
-        {sessie && <Lijst opgelost={opgelost} kies={kies} />}
+      <main className={`vloer ${lijst && !open ? "vloer--lijst" : ""}`}>
+        <Kamer sessieId={sessie?.id ?? null} opgelost={opgelost} pauze={reset || (einde && !!sessie?.eind)} verborgen={lijst && !!sessie && !open} zoom={open} wijs={wijs} kies={kies} />
+        {sessie && open && <Console key={open} nr={open} sessie={sessie} wijzig={wijzig} toets={() => toets(open)} sluit={sluit} />}
+        {sessie && !open && <Lijst opgelost={opgelost} kies={kies} />}
         {!sessie && <Start hervat={openSessies()} start={() => begin(nieuweSessie(nieuweCode(), Date.now()))} kies={begin} />}
       </main>
 
@@ -77,7 +83,6 @@ export function App() {
         <p className="ticker__sessie">Sessie {sessie.id}</p>
       </footer>}
 
-      {sessie && open && <PaneelDialoog nr={open} sessie={sessie} wijzig={wijzig} toets={() => toets(open)} sluit={sluit} />}
       {sessie?.eind && einde && <Afsluiting tijd={klok(verstreken(sessie, 0))} sluit={() => zetEinde(false)} />}
       {sessie && reset && <Dialoog titel="Opnieuw beginnen?" klasse="dialoog--klein" sluit={() => zetReset(false)}>
         <p>Alle herstelde panelen, invoer en speeltijd van sessie {sessie.id} worden gewist. Dit kan niet ongedaan gemaakt worden.</p>

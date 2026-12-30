@@ -1,8 +1,6 @@
 import { createRoot } from "react-dom/client";
-import "@fontsource/barlow-condensed/latin-600.css";
-import "@fontsource/barlow-condensed/latin-700.css";
-import "@fontsource/courier-prime/latin-400.css";
-import "@fontsource/courier-prime/latin-700.css";
+import "@fontsource/jersey-10/latin-400.css";
+import "@fontsource/pixelify-sans/cyrillic-400.css";
 import "@fontsource/vt323/latin-400.css";
 import "./stijl.css";
 import { App } from "./App";

@@ -26,14 +26,14 @@ const Display = ({ label, children, alarm }: { label: string; children: ReactNod
 // ---------- 01 SQL ----------
 const sql: Puzzel<1> = {
   Bewijs: () => <>
-    <p>De teller geeft vijf actieve alarmen aan. Sinds de laatste update leest hij een register met één regel per sensor. Herstel het statusfilter en de telmethode.</p>
+    <p>De teller geeft vijf actieve alarmen aan. Dat klopt niet.</p>
     <Tabel titel="Sensorregister" koppen={["Alarmcode", "Sensor", "Status"]} rijen={REGISTER.map((r) => [r.alarm, r.sensor, r.status])} />
     <aside className="memo"><p>De ploeg naast jullie weet wanneer een alarm van het bord mag.</p></aside>
   </>,
   Velden: ({ invoer, zet, uitslag }) => <>
-    <Opties legenda="Welke statussen tellen mee als actief?" naam="status" soort="checkbox" opties={ALARMSTATUSSEN} aan={(o) => invoer.statussen.includes(o as never)}
+    <Opties legenda="Status" naam="status" soort="checkbox" opties={ALARMSTATUSSEN} aan={(o) => invoer.statussen.includes(o as never)}
       kies={(o) => zet({ statussen: ALARMSTATUSSEN.filter((s) => (s === o) !== invoer.statussen.includes(s)) })} />
-    <Opties legenda="Hoe wordt er geteld?" naam="methode" opties={TELMETHODEN} aan={(o) => invoer.methode === o} kies={(o) => zet({ methode: o as never })} />
+    <Opties legenda="Telling" naam="methode" opties={TELMETHODEN} aan={(o) => invoer.methode === o} kies={(o) => zet({ methode: o as never })} />
     <pre className="query" aria-label="Samengestelde query">{`SELECT ${invoer.methode}\nFROM sensorregister\nWHERE status IN (${invoer.statussen.map((s) => `'${s}'`).join(", ")})`}</pre>
     <Display label="Actieve alarmen" alarm={!uitslag?.goed}>{uitslag && !uitslag.leeg ? telAlarmen(invoer.statussen, invoer.methode) : "–"}</Display>
   </>,
@@ -42,15 +42,15 @@ const sql: Puzzel<1> = {
 // ---------- 02 API ----------
 const api: Puzzel<2> = {
   Bewijs: () => <>
-    <p>Console C-02 ontvangt een succesvolle response, maar haar display blijft leeg. Herstel het contractprofiel en het statusveld.</p>
-    <h3>Oude opname: C-02 accepteerde het bericht</h3>
+    <p>Console C-02 krijgt antwoord, maar haar display blijft leeg.</p>
+    <h3>Oude opname, C-02 werkte</h3>
     <pre>{'{"alarm_code":"A-17","alarm_state":"OPEN"}'}</pre>
-    <h3>Nieuwe opname: C-02 toont een leeg scherm</h3>
+    <h3>Nieuwe opname, C-02 blijft leeg</h3>
     <pre>{'{"code":"A-17","state":"OPEN"}'}</pre>
   </>,
   Velden: ({ invoer, zet, klaar, uitslag }) => <>
-    <Tekst id="profiel" label="Contractprofiel van C-02" waarde={invoer.profiel} zet={(profiel) => zet({ profiel })} fout={Leeg(uitslag, invoer.profiel)} />
-    <Tekst id="veld" label="Veldnaam die de status bevat" waarde={invoer.veld} zet={(veld) => zet({ veld })} fout={Leeg(uitslag, invoer.veld)} />
+    <Tekst id="profiel" label="Contractprofiel" waarde={invoer.profiel} zet={(profiel) => zet({ profiel })} fout={Leeg(uitslag, invoer.profiel)} />
+    <Tekst id="veld" label="Statusveld" waarde={invoer.veld} zet={(veld) => zet({ veld })} fout={Leeg(uitslag, invoer.veld)} />
     <Display label="Display C-02, status" alarm={!klaar}>{klaar ? "OPEN" : <i className="cursor" />}</Display>
   </>,
 };
@@ -59,7 +59,7 @@ const api: Puzzel<2> = {
 const AANSLUITINGEN = ["POMP-1", "POMP-2", "CONSOLE-03"];
 const firewall: Puzzel<3> = {
   Bewijs: () => <>
-    <p>De controleconsole mist de pompstatus. Herstel de gesimuleerde verbinding voor de juiste pomp.</p>
+    <p>De controleconsole mist de pompstatus.</p>
     <h3>Firewalllog</h3>
     <pre>{"GEWEIGERD  POMP-1 → CONSOLE-03  8443\nGEWEIGERD  POMP-2 → CONSOLE-03  8443"}</pre>
     <aside className="memo"><h3>Onderhoudsbericht</h3><p>De aansluitkaart ligt achter het enige in deze kamer dat water krijgt zonder leiding.</p></aside>
@@ -67,7 +67,7 @@ const firewall: Puzzel<3> = {
   Velden: ({ invoer, zet, klaar, uitslag }) => <>
     <Kies id="bron" label="Bron" waarde={invoer.bron} opties={AANSLUITINGEN} zet={(bron) => zet({ bron })} fout={Leeg(uitslag, invoer.bron)} />
     <Kies id="bestemming" label="Bestemming" waarde={invoer.bestemming} opties={AANSLUITINGEN} zet={(bestemming) => zet({ bestemming })} fout={Leeg(uitslag, invoer.bestemming)} />
-    <Tekst id="poort" label="Bestemmingspoort" waarde={invoer.poort} zet={(poort) => zet({ poort })} numeriek fout={Leeg(uitslag, invoer.poort)} />
+    <Tekst id="poort" label="Poort" waarde={invoer.poort} zet={(poort) => zet({ poort })} numeriek fout={Leeg(uitslag, invoer.poort)} />
     <Display label="Pompstatus" alarm={!klaar}>{klaar ? "POMP-2 DRAAIT" : "GEEN SIGNAAL"}</Display>
   </>,
 };
@@ -75,13 +75,13 @@ const firewall: Puzzel<3> = {
 // ---------- 04 SonarCloud ----------
 const sonar: Puzzel<4> = {
   Bewijs: ({ klaar }) => <>
-    <p>De pipeline meldt geslaagde tests. De gesimuleerde SonarCloud-quality gate blijft rood.</p>
-    <pre>{`Tests              geslaagd\nQuality gate       ${klaar ? "passed" : "failed"}\n\nCoverage on New Code: ${klaar ? "passed" : "failed"}`}</pre>
+    <p>Alle tests slagen. Toch houdt SonarCloud de noodpatch tegen.</p>
+    <pre>{`Tests              geslaagd\nQuality gate       ${klaar ? "passed" : "failed"}`}</pre>
     <Tabel titel="Dekkingsrapport van de noodpatch" koppen={["Geval", "Door tests uitgevoerd"]} rijen={[["Druk onder de limiet", "Ja"], ["Druk gelijk aan de limiet", "Ja"], ["Druk boven de limiet", klaar ? "Ja" : "Nee"]]} />
   </>,
   Velden: ({ invoer, zet, klaar, uitslag }) => <>
-    <Kies id="controle" label="Welke controle faalt?" waarde={invoer.controle} opties={CONTROLES} zet={(controle) => zet({ controle })} fout={Leeg(uitslag, invoer.controle)} />
-    <Opties legenda="Welke testkaart voeg je toe?" naam="test" opties={TESTKAARTEN} aan={(o) => invoer.test === o} kies={(test) => zet({ test })} />
+    <Kies id="controle" label="Falende controle" waarde={invoer.controle} opties={CONTROLES} zet={(controle) => zet({ controle })} fout={Leeg(uitslag, invoer.controle)} />
+    <Opties legenda="Nieuwe test" naam="test" opties={TESTKAARTEN} aan={(o) => invoer.test === o} kies={(test) => zet({ test })} />
     <Display label="Quality gate" alarm={!klaar}>{klaar ? "GROEN" : "ROOD"}</Display>
   </>,
 };
@@ -108,24 +108,24 @@ function Drukmeter({ klaar, poging }: { klaar: boolean; poging: number }) {
 }
 const frontend: Puzzel<5> = {
   Bewijs: () => <>
-    <p>Na twee snelle verversingen springt de drukmeter van 46 terug naar 42. Bepaal welk verzoek de meter mag bijwerken.</p>
+    <p>Na twee snelle verversingen springt de drukmeter van 46 terug naar 42.</p>
     <Tabel titel="Tijdlijn van de meter" koppen={["Gebeurtenis", "Verzoek", "Waarde"]} rijen={[["Verzonden om 14:02:01", "#21", "—"], ["Verzonden om 14:02:02", "#22", "—"], ["Ontvangen om 14:02:03", "#22", "46"], ["Ontvangen om 14:02:04", "#21", "42"]]} />
   </>,
   Velden: ({ invoer, zet, klaar, uitslag }) => <>
     <Drukmeter klaar={klaar} poging={uitslag && !uitslag.leeg ? uitslag.poging : 0} />
-    <Opties legenda="Welk verzoek mag de meter bijwerken?" naam="verzoek" opties={["#21", "#22"]} aan={(o) => invoer.verzoek === o} kies={(verzoek) => zet({ verzoek })} />
-    <Tekst id="waarde" label="Welke waarde moet zichtbaar blijven?" waarde={invoer.waarde} zet={(waarde) => zet({ waarde })} numeriek fout={Leeg(uitslag, invoer.waarde)} />
+    <Opties legenda="Geldig verzoek" naam="verzoek" opties={["#21", "#22"]} aan={(o) => invoer.verzoek === o} kies={(verzoek) => zet({ verzoek })} />
+    <Tekst id="waarde" label="Juiste waarde" waarde={invoer.waarde} zet={(waarde) => zet({ waarde })} numeriek fout={Leeg(uitslag, invoer.waarde)} />
   </>,
 };
 
 // ---------- 06 Feature toggle ----------
 const toggle: Puzzel<6> = {
   Bewijs: ({ sessie }) => <>
-    <p>De noodweergave is uitgerold, maar de operators zien haar nergens. Achterhaal wat er bij dit paneelnummer hoort en schakel de weergave in.</p>
+    <p>De noodweergave is uitgerold, maar de operators zien haar nergens.</p>
     <p className="typeplaat"><span>Paneelnummer</span><b>NOOD-06</b></p>
     {sessie.dienstkaart
       ? <aside className="memo memo--dienst" data-testid="dienstkaart"><h3>Digitale dienstkaart</h3><p>Vrijgave in handen van dienstdoende beheerder Bart Bakker. Zijn tijdelijke code staat op het label op zijn laptop.</p></aside>
-      : <aside className="memo memo--dicht"><h3>Digitale dienstkaart</h3><p>Geblokkeerd. Eerst moet de combinatie van toggle en doelgroep kloppen.</p></aside>}
+      : <aside className="memo memo--dicht"><h3>Digitale dienstkaart</h3><p>Geblokkeerd.</p></aside>}
   </>,
   Velden: ({ invoer, zet, sessie, klaar, uitslag }) => <>
     <Tekst id="toggle" label="Togglenaam" waarde={invoer.toggle} zet={(toggle) => zet({ toggle })} uit={sessie.dienstkaart} fout={Leeg(uitslag, invoer.toggle)} />

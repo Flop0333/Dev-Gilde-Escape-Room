@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
-import { Zaal } from "./kamer3d/zaal";
+import { Zaal, type Kant } from "./kamer3d/zaal";
 import { ONTWIKKEL } from "./ontwikkel";
 import { PANELEN, STATUS_TEKST, statusVanPaneel, type PaneelNr, type Status } from "./spel/panelen";
 
@@ -11,49 +11,50 @@ export function StatusIcoon({ status }: { status: Status }) {
 }
 
 const PLEK = "ck77.plek";
-interface Props { sessieId: string | null; opgelost: number; pauze: boolean; verborgen: boolean; kies: (nr: PaneelNr) => void }
+interface Props { sessieId: string | null; opgelost: number; pauze: boolean; verborgen: boolean; zoom: PaneelNr | null; wijs: { nr: PaneelNr } | null; kies: (nr: PaneelNr) => void }
 
-export function Kamer({ sessieId, opgelost, pauze, verborgen, kies }: Props) {
+export function Kamer({ sessieId, opgelost, pauze, verborgen, zoom, wijs, kies }: Props) {
   const doek = useRef<HTMLCanvasElement>(null), zaal = useRef<Zaal | null>(null), kiesRef = useRef(kies); kiesRef.current = kies;
-  const [staat, zetStaat] = useState<"laden" | "klaar" | "fout">("laden"), [doel, zetDoel] = useState<PaneelNr | null>(null), [ver, zetVer] = useState<PaneelNr | null>(null), [gelopen, zetGelopen] = useState(false);
+  const [staat, zetStaat] = useState<"laden" | "klaar" | "fout">("laden"), [doel, zetDoel] = useState<PaneelNr | null>(null), [kant, zetKant] = useState<Kant>(null), [gelopen, zetGelopen] = useState(false);
   const actief = !!sessieId;
 
   useEffect(() => {
     let z: Zaal;
-    try { z = new Zaal(doek.current!, { opDoel: zetDoel, opKies: (nr) => kiesRef.current(nr), opVer: zetVer, opLoop: () => zetGelopen(true) }); } catch { zetStaat("fout"); return; }
+    try { z = new Zaal(doek.current!, { opDoel: zetDoel, opKies: (nr) => kiesRef.current(nr), opKant: zetKant, opLoop: () => zetGelopen(true) }); } catch { zetStaat("fout"); return; }
     zaal.current = z; if (ONTWIKKEL) (window as { __zaal?: Zaal }).__zaal = z;
     z.laad().then(() => zetStaat("klaar"), (e) => { console.warn(e); zetStaat("fout"); });
     return () => { zaal.current = null; z.stop(); };
   }, []);
-  // Plek onthouden, zodat een refresh je niet terugzet bij de deur.
+  // Plek onthouden, zodat een refresh je niet terugzet.
   useEffect(() => {
     const z = zaal.current; if (!z) return;
     if (!sessieId) { z.naarStart(); zetGelopen(false); return; }
-    try { const p = JSON.parse(sessionStorage.getItem(PLEK) ?? "null"); if (p?.id === sessieId) Object.assign(z.plek, p.plek); else z.naarStart(); } catch { /* bij de deur */ }
+    try { const p = JSON.parse(sessionStorage.getItem(PLEK) ?? "null"); if (p?.id === sessieId) Object.assign(z.plek, p.plek); else z.naarStart(); } catch { z.naarStart(); }
     const t = setInterval(() => { try { sessionStorage.setItem(PLEK, JSON.stringify({ id: sessieId, plek: z.plek })); } catch { /* geen opslag */ } }, 700); return () => clearInterval(t);
   }, [sessieId]);
-  useEffect(() => { const z = zaal.current; if (!z) return; z.opgelost = opgelost; z.actief = actief; z.pauze = pauze || verborgen; z.ververs(); }, [opgelost, actief, pauze, verborgen, staat]);
-  useEffect(() => { if (!ver) return; const t = setTimeout(() => zetVer(null), 2500); return () => clearTimeout(t); }, [ver]);
+  useEffect(() => { const z = zaal.current; if (!z) return; z.opgelost = opgelost; z.actief = actief; z.pauze = pauze || verborgen; z.zoom = zoom; z.ververs(); }, [opgelost, actief, pauze, verborgen, zoom, staat]);
+  useEffect(() => { if (wijs) zaal.current?.draaiNaar(wijs.nr); }, [wijs]);
 
-  const status = doel && statusVanPaneel(doel, opgelost), p = doel && PANELEN[doel - 1];
+  const status = doel && statusVanPaneel(doel, opgelost), p = doel && PANELEN[doel - 1], nu = opgelost < 6 ? PANELEN[opgelost] : null;
   return (
-    <div className="kamer" hidden={verborgen}>
-      <canvas ref={doek} className="kamer__doek" role="img" aria-label="Beloopbare 3D-controlekamer. Alle panelen zijn ook te openen via de lijstweergave." />
+    <div className={`kamer ${staat === "fout" ? "kamer--fout" : ""}`} hidden={verborgen}>
+      <canvas ref={doek} className="kamer__doek" role="img" aria-label="Ronde controlekamer met zes panelen om je heen. Alle panelen zijn ook te openen via de lijstweergave." />
       {staat === "laden" && <p className="kamer__melding" role="status">De controlekamer wordt opgestart…</p>}
-      {staat === "fout" && actief && <p className="kamer__melding" role="alert">De 3D-kamer kan hier niet worden getoond. Open de panelen via de lijstweergave.</p>}
-      {staat === "klaar" && actief && <>
-        <i className="vizier" data-raak={!!doel} aria-hidden="true" />
+      {staat === "fout" && actief && !zoom && <p className="kamer__melding" role="alert">De 3D-kamer kan hier niet worden getoond. Open de panelen via de lijstweergave.</p>}
+      {staat === "klaar" && actief && !zoom && <>
+        {kant && nu && <button className={`wijzer wijzer--${kant}`} onClick={() => zaal.current?.draaiNaar(nu.nr)} aria-label={`Draai naar ${kant}, naar paneel ${nu.code}`}><Pijl /><span>Paneel {nu.code}</span></button>}
         <div className="aanwijzer" role="status">
-          {p && status !== "geblokkeerd" ? <button className="knop knop--groot knop--open" onClick={() => kies(p.nr)}><kbd>E</kbd>{status === "opgelost" ? "Bekijk" : "Open"} paneel {p.code}, {p.onderwerp}</button>
-            : p ? <span className="aanwijzer__tekst"><StatusIcoon status="geblokkeerd" />Paneel {p.code} is nog geblokkeerd</span>
-            : ver ? <span className="aanwijzer__tekst">Loop dichter naar paneel {PANELEN[ver - 1].code} toe</span>
-            : !gelopen && <span className="aanwijzer__tekst besturing"><span className="besturing__muis"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> of pijltjes om te lopen. Klik of sleep om rond te kijken. <kbd>E</kbd> opent een paneel.</span><span className="besturing__touch">Loop met de knop linksonder. Sleep om rond te kijken.</span></span>}
+          {p && status !== "geblokkeerd" ? <button className={`knop knop--groot ${status === "opgelost" ? "" : "knop--open"}`} onClick={() => kies(p.nr)}><kbd>E</kbd>{status === "opgelost" ? "Bekijk" : "Open"} paneel {p.code}, {p.onderwerp}</button>
+            : p ? <span className="aanwijzer__tekst"><StatusIcoon status="geblokkeerd" />Paneel {p.code} is nog geblokkeerd{nu && `. Ga naar paneel ${nu.code}`}</span> : null}
+          {!gelopen && <span className="aanwijzer__tekst besturing"><span className="besturing__muis">Sleep om rond te kijken, klik op een paneel om in te zoomen. Lopen: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> of pijltjes.</span><span className="besturing__touch">Sleep om rond te kijken. Tik op een paneel.</span></span>}
         </div>
         <Stick zet={(x, y) => { const z = zaal.current; if (z) { z.stick.x = x; z.stick.y = y; } if (x || y) zetGelopen(true); }} />
       </>}
     </div>
   );
 }
+
+const Pijl = () => <svg viewBox="0 0 8 8" shapeRendering="crispEdges" aria-hidden="true"><path d="M4 0h1v8H4zM3 1h1v6H3zM2 2h1v4H2zM1 3h1v2H1zM5 3h3v2H5z" fill="currentColor" /></svg>;
 
 function Stick({ zet }: { zet: (x: number, y: number) => void }) {
   const [p, zetP] = useState<{ x: number; y: number } | null>(null);

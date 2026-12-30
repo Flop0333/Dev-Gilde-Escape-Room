@@ -24,12 +24,12 @@ const WALM = `void main(){ vec2 q = vec2((v.x-.5)*2., v.y); float d = fbm(vec2(q
 const NEVEL = `void main(){ vec2 q = v-.5; float d = fbm(v*2.2+vec2(z-t*.03,z*1.7)); gl_FragColor = vec4(vec3(.10,.07,.055), smoothstep(.5,.1,length(q))*smoothstep(.3,.75,d)*k*.42); }`;
 
 export function maakVuur(plek: THREE.Vector3, i: number) {
-  const s = [1.15, 1.45, 1.05, 1.3, 1.1, 1.4][i], g = new THREE.Group(); g.position.copy(plek);
-  const walm = vlak(WALM, [2.3, 4.15 - plek.y], THREE.NormalBlending), vlam = vlak(VLAM, [1.5 * s, 1.35 * s], THREE.AdditiveBlending);
+  const s = [.62, .74, .6, .7, .6, .72][i], g = new THREE.Group(); g.position.copy(plek);
+  const walm = vlak(WALM, [1.1, 3.45 - plek.y], THREE.NormalBlending), vlam = vlak(VLAM, [1.5 * s, 1.35 * s], THREE.AdditiveBlending);
   vlam.position.y = -.1; walm.renderOrder = 1; vlam.renderOrder = 2; vlam.material.uniforms.z.value = walm.material.uniforms.z.value = i * 13.7; g.add(walm, vlam);
   return { g, zet(t: number, k: number) { g.visible = k > .01; for (const m of [vlam, walm]) { m.material.uniforms.t.value = t; m.material.uniforms.k.value = k; } } };
 }
 export function maakNevel() {
-  const g = new THREE.Group(), l = Array.from({ length: 9 }, (_, i) => { const m = vlak(NEVEL, [6, 2.6], THREE.NormalBlending); m.position.set(-5.5 + (i % 3) * 5.5, 1.9, -4 + Math.floor(i / 3) * 4); m.material.uniforms.z.value = i * 5.3; m.renderOrder = 3; g.add(m); return m; });
+  const g = new THREE.Group(), l = Array.from({ length: 7 }, (_, i) => { const m = vlak(NEVEL, [2.6, 1.3], THREE.NormalBlending); m.position.set(Math.sin(i * .9) * 2.7, 2.3, Math.cos(i * .9) * 2.7); m.material.uniforms.z.value = i * 5.3; m.renderOrder = 3; g.add(m); return m; });
   return { g, zet(t: number, k: number) { g.visible = k > .01; for (const m of l) { m.material.uniforms.t.value = t; m.material.uniforms.k.value = k; } } };
 }

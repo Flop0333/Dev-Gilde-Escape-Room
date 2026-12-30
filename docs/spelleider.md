@@ -24,16 +24,19 @@ Op de dag zelf:
 
 ## Wat je vertelt
 
-> Jullie zijn de nachtploeg van een kerncentrale in 1977. Hackers zitten in zes systemen. Herstel ze één voor één. De panelen staan verspreid door de kamer. Niet alles wat je nodig hebt staat op het scherm. Praat met elkaar en met andere ploegen. Een foute poging kost niets.
+> Jullie zijn de nachtploeg van een kerncentrale in 1977. Hackers zitten in zes systemen. Herstel ze één voor één. De panelen staan om jullie heen. Niet alles wat je nodig hebt staat op het scherm. Praat met elkaar en met andere ploegen. Een foute poging kost niets.
 
 Het spel noemt de kennisbank bewust nergens tot het eindscherm. Ploegen mogen zelf bedenken dat de antwoorden daar staan. Zegt een ploeg na een paar minuten nog niets over de kennisbank, vraag dan: "Waar zou jullie gilde zoiets opschrijven?"
 
-## Lopen door de kamer
+## De kamer
 
-- **Laptop:** W, A, S, D of de pijltjes om te lopen, Shift voor sneller. Klik in de kamer om met de muis rond te kijken (Esc laat de muis los), of sleep. E of een klik opent het paneel voor je.
-- **Telefoon of tablet:** loop met de knop linksonder en sleep om rond te kijken.
-- **Zonder lopen:** *Lijstweergave* opent dezelfde panelen vanuit een lijst. Handig bij bewegingsgevoeligheid of een trage laptop.
-- Boven elk paneel hangt een bord: amber is beschikbaar, groen is opgelost, grijs is geblokkeerd.
+De speler staat midden in een kleine ronde kamer. De panelen 01 tot en met 06 staan met de klok mee om je heen, dus draaien is genoeg.
+
+- **Laptop:** sleep om rond te kijken of gebruik de pijltjes links en rechts. Klik op een paneel om in te zoomen, of druk op E. Met W, A, S en D loop je een paar passen. Esc zoomt weer uit.
+- **Telefoon of tablet:** sleep om rond te kijken en tik op een paneel. Met de knop linksonder loop je.
+- **Welk paneel is aan de beurt:** het paneel met het amberkleurige bord, de bewegende pijlen en het licht erop. Is het uit beeld, dan verschijnt aan de rand een knop die je ernaartoe draait.
+- **Zonder kamer:** *Lijstweergave* opent dezelfde panelen vanuit een lijst. Handig bij bewegingsgevoeligheid of een trage laptop.
+- Kleuren van de borden: amber is beschikbaar, groen is opgelost, grijs is geblokkeerd.
 
 ## Antwoordkaart
 
@@ -48,6 +51,10 @@ Het spel noemt de kennisbank bewust nergens tot het eindscherm. Ploegen mogen ze
 | 06 Toggle, stap 2 | `TURBINE-73` | Label op de laptop van Bart Bakker | 2 min |
 
 Hoofdletters en spaties rond ingetypte antwoorden maken niet uit.
+
+## Hintknop
+
+De panelen geven weinig weg en een afkeuring zegt bewust niet wat er fout is. Vijf minuten nadat een ploeg een paneel voor het eerst opent, komt de knop *Hint* vrij. Per paneel zijn er twee hints, die de ploeg één voor één opent. Stap 2 van paneel 06 heeft één eigen hint. De hints noemen de kennisbank en de antwoorden niet. Hints kosten geen tijd.
 
 ## Als een ploeg vastloopt
 
@@ -77,6 +84,7 @@ Speel het spel één keer zelf met iemand die de antwoorden niet kent, op een la
 - [ ] Alle zes items zijn vindbaar met woorden die op de panelen staan.
 - [ ] De 3D-kamer loopt vloeiend op de gebruikte laptops.
 - [ ] De ontwikkelknop *Vul juiste oplossing in* is niet zichtbaar in de gebruikte versie.
+- [ ] De hintknop telt af en komt na vijf minuten vrij.
 - [ ] Paneel 01 wijst OPEN met `COUNT(*)` af, hoewel de uitkomst 2 is.
 - [ ] De naam van Bart verschijnt pas na de juiste toggle en doelgroep.
 - [ ] De drie papieren aanwijzingen liggen klaar en zijn leesbaar.

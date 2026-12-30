@@ -1,6 +1,6 @@
 # Controlekamer 1977
 
-Nederlandstalige web-escape-room voor de lancering van de Developers Gilde-kennisbank. Ploegen lopen door een brandende 3D-controlekamer, herstellen zes verspreide panelen en zoeken daarvoor kennis in SharePoint, bij elkaar en in de ruimte.
+Nederlandstalige web-escape-room voor de lancering van de Developers Gilde-kennisbank. Ploegen staan in een kleine, brandende 3D-controlekamer in pixelstijl, herstellen de zes panelen om hen heen en zoeken daarvoor kennis in SharePoint, bij elkaar en in de ruimte.
 
 ## Starten
 
@@ -22,7 +22,7 @@ De browsertests gebruiken Playwright. Ontbreekt de browser, voer dan eenmalig `n
 
 ## Ontwikkelmodus
 
-Bij `npm run dev` en in de prototype-link heeft elke puzzel de knop *Vul juiste oplossing in*. Die vult alleen de velden; testen doe je zelf. `npm run build` levert een versie zonder deze knop. Gebruik die voor de workshop.
+Bij `npm run dev` en in de prototype-link heeft elke puzzel de knop *Vul juiste oplossing in*. Die vult alleen de velden; testen doe je zelf. *Wachttijd overslaan* geeft de hintknop direct vrij. `npm run build` levert een versie zonder deze knoppen. Gebruik die voor de workshop.
 
 ## Bijdragelink instellen
 
@@ -41,8 +41,8 @@ Alleen adressen met `https://` worden geaccepteerd. Zonder adres blijft het spel
 | Map | Inhoud |
 |---|---|
 | `src/spel/` | Panelen, validatie, sessies en opslag, zonder React |
-| `src/puzzels/` | Dialoog en de zes puzzels |
-| `src/kamer3d/` | De beloopbare kamer in three.js: laden, belichting, vuur, lopen en botsen |
+| `src/puzzels/` | De ingezoomde console en de zes puzzels |
+| `src/kamer3d/` | De kamer in three.js: laden, belichting, vuur, pixelfilter, rondkijken en inzoomen |
 | `tools/scene/` | Blenderscript dat de kamer bouwt en het licht berekent |
 | `tests/` | Unittests en browsertests |
 
@@ -57,10 +57,10 @@ De kamer wordt met Blender gebouwd. Licht van tl-buizen, zwaailichten en vuur is
 ```bash
 pip install bpy numpy pillow scipy
 python tools/scene/textures.py /tmp/tex                # wijzerplaten en schema's
-python tools/scene/hal.py /tmp/hal 2048 28             # kamer en licht, ongeveer tien minuten
+python tools/scene/hal.py /tmp/hal 1024 32             # kamer en licht, ongeveer twee minuten
 ```
 
-Kopieer `kamer.pak` en `kamer.json` naar `src/assets/hal/` en sla `licht.png` en de texturen daar op als WebP. Een snelle proef kan met `1024 8`.
+Kopieer `kamer.pak` en `kamer.json` naar `src/assets/hal/` en sla `licht.png` en de texturen daar op als WebP. De texturen zijn bewust verkleind tot 40 tot 120 pixels breed. Het kleurenpalet staat in `src/kamer3d/pixel.ts`. De hintteksten en de wachttijd staan in `src/spel/hints.ts`.
 
 ## Taken
 
