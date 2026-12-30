@@ -22,7 +22,7 @@ De browsertests gebruiken Playwright. Ontbreekt de browser, voer dan eenmalig `n
 
 ## Ontwikkelmodus
 
-Bij `npm run dev` en in de prototype-link zit onder de prikklok een onderhoudssleutel: *Dev mode*. Ook dan zie je de introductie, standaard als ploeg 01. Alleen in die modus heeft elke puzzel de knop *Vul juiste oplossing in*. Die vult de velden; testen doe je zelf. *Wachttijd overslaan* geeft de hintknop direct vrij en heft de 20 seconden na een foute poging op. `npm run build` levert een versie zonder dev mode. Gebruik die voor de workshop. De sfeer per hersteld paneel staat in `src/kamer3d/sfeer.ts`, de ploegen in `src/spel/ploegen.ts` en de introductie in `src/telex.ts`.
+Bij `npm run dev` en in de prototype-link zit onder de prikklok een onderhoudssleutel: *Dev mode*. Ook dan zie je de introductie, standaard als ploeg 01, maar met *Intro overslaan* sta je meteen in de kamer. Alleen in die modus heeft elke puzzel de knop *Vul juiste oplossing in*. Die vult de velden; testen doe je zelf. *Wachttijd overslaan* geeft de hintknop direct vrij en heft de 20 seconden na een foute poging op. `npm run build` levert een versie zonder dev mode. Gebruik die voor de workshop. De sfeer per hersteld paneel staat in `src/kamer3d/sfeer.ts`, de ploegen in `src/spel/ploegen.ts` en de introductie in `src/telex.ts`.
 
 ## Bijdragelink instellen
 

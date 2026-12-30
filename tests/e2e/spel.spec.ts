@@ -215,7 +215,7 @@ test("opstart: tien ploegen, een telex op naam en geen dev mode in de gewone bui
   await p.getByRole("button", { name: /Halfwaardetijd/ }).click(); await expect(p.locator(".gleuf .stempel")).toContainText("Ingeklokt"); await expect(p.getByRole("heading", { level: 1 })).toHaveText("Telex voor Halfwaardetijd");
   // het bericht is niet over te slaan; de knop komt pas als alles er staat
   test.setTimeout(75_000); await expect(p.locator(".telex button")).toHaveCount(0); await expect(p.locator(".telex__papier")).toContainText("WIJ ZIJN RODE RUIS.", { timeout: 25_000 }); await expect(p.locator(".telex button")).toHaveCount(0);
-  const knop = p.locator(".telex button"); await expect(knop).toHaveText("Neem de dienst over", { timeout: 30_000 }); await expect(p.locator(".telex__papier")).toContainText("zodra jullie de dienst overnemen."); await expect(knop).toBeFocused(); await p.keyboard.press("Enter");
+  const knop = p.locator(".telex button"); await expect(knop).toHaveAccessibleName("Neem de dienst over", { timeout: 30_000 }); await expect(p.locator(".telex__papier")).toContainText("zodra jullie de dienst overnemen."); await expect(knop).toBeFocused(); await p.keyboard.press("Enter");
   await expect(p.locator(".klok")).toHaveText(/00:0\d/); await expect(p.getByRole("button", { name: "Lijstweergave" })).toHaveCount(0);
 });
 

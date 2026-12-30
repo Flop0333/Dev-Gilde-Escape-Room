@@ -20,3 +20,17 @@ test("dev mode vult elk paneel goed in, een ploeg krijgt die knoppen niet", asyn
   }
   await expect(p.getByRole("heading", { name: "Controlekamer stabiel" })).toBeVisible({ timeout: 10_000 });
 });
+
+test("alleen in dev mode is de intro over te slaan, tijdens de telex en tijdens de binnenkomst", async ({ page: p }) => {
+  test.setTimeout(100_000); await p.setViewportSize({ width: 700, height: 420 });
+  const sla = p.getByRole("button", { name: "Intro overslaan" }), balk = p.getByRole("heading", { level: 1 }), klaar = async () => { await expect(sla).toHaveCount(0); await expect(balk).toHaveText("De Kernsplijters, dev mode"); await expect(p.locator(".app--intro, .gijzel")).toHaveCount(0); await expect(p.locator(".app")).toHaveAttribute("data-bezet", "false"); await expect(p.getByRole("button", { name: /Open paneel 01/ })).toBeVisible({ timeout: 10_000 }); };
+  const opnieuw = async () => { await p.getByRole("button", { name: "Opnieuw beginnen" }).click(); await p.getByRole("button", { name: "Wis en begin opnieuw" }).click(); };
+  await p.goto("/"); await expect(p.locator(".kamer__melding")).toHaveCount(0, { timeout: 40_000 });
+  // tijdens de telex: meteen in de kamer, zonder binnenkomst
+  await p.getByRole("button", { name: /Dev mode/ }).click(); await sla.click(); await klaar(); await opnieuw();
+  // tijdens de binnenkomst
+  await p.emulateMedia({ reducedMotion: "reduce" }); await p.getByRole("button", { name: /Dev mode/ }).click(); await expect(p.locator(".dienstknop")).toBeVisible(); await p.emulateMedia({ reducedMotion: null });
+  await p.locator(".dienstknop").click(); await expect(p.locator(".app--intro")).toHaveCount(1); await sla.click(); await klaar(); await opnieuw();
+  // een gewone ploeg heeft de knop niet
+  await p.getByRole("button", { name: /Tsjerenkov/ }).click(); await expect(balk).toHaveText("Telex voor Team Tsjerenkov"); await expect(sla).toHaveCount(0);
+});

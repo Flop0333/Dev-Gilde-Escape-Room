@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { Dienstknop } from "./Dienstknop";
 import { ONTWIKKEL } from "./ontwikkel";
 import { PLOEGEN, type Ploeg } from "./spel/ploegen";
 import type { Sessie } from "./spel/sessie";
 import { telex } from "./telex";
 
-interface Props { hervat: Sessie[]; begin: (ploeg: Ploeg, dev: boolean) => void; kies: (s: Sessie) => void }
+interface Props { hervat: Sessie[]; begin: (ploeg: Ploeg, dev: boolean, zonderIntro?: boolean) => void; kies: (s: Sessie) => void }
 const rustig = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const tijd = (d: Date) => d.toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" });
 
@@ -15,7 +16,7 @@ export function Start({ hervat, begin, kies }: Props) {
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
   const lopend = (p: Ploeg) => hervat.find((s) => !s.dev && s.ploeg === p.id);
   const prik = (p: Ploeg, alsDev = false) => { zetDev(alsDev); zetPloeg(p); zetStap("prikken"); if (alsDev || !lopend(p)) straks(() => zetStap("telex"), 2700); };
-  if (stap === "telex" && ploeg) return <Telex ploeg={ploeg} start={() => begin(ploeg, dev)} />;
+  if (stap === "telex" && ploeg) return <Telex ploeg={ploeg} start={() => begin(ploeg, dev)} sla={ONTWIKKEL && dev ? () => begin(ploeg, dev, true) : undefined} />;
   const vorige = ploeg && !dev && lopend(ploeg);
   return <section className="prik" data-stap={stap} aria-labelledby="start-kop">
     <header className="prik__kop"><h1 id="start-kop">Controlekamer 1977</h1><p>Nachtdienst. Pak de kaart van jullie ploeg en klok in.</p></header>
@@ -58,7 +59,7 @@ const Toetsen = ({ n, van }: { n: number; van: number }) => <div className="tele
 
 const CYR = "АБВГДЖЗИКЛПФЦЧШЩЫЭЮЯ";
 /** De telex typt het bericht. Halverwege breekt Rode Ruis in: rode letters rollen van cyrillisch naar leesbaar. */
-function Telex({ ploeg, start }: { ploeg: Ploeg; start: () => void }) {
+function Telex({ ploeg, start, sla }: { ploeg: Ploeg; start: () => void; sla?: () => void }) {
   const regels = useMemo(() => telex(ploeg.naam), [ploeg]), totaal = useMemo(() => regels.reduce((s, r) => s + r.t.length + (r.pauze ?? 6), 0), [regels]);
   const [n, zetN] = useState(() => (rustig() ? 1e6 : 0)), rol = useRef<HTMLDivElement>(null), klaar = n >= totaal + 14, kop = useRef<HTMLHeadingElement>(null), knop = useRef<HTMLButtonElement>(null), [weg, zetWeg] = useState(false);
   useEffect(() => { if (klaar) return; let vorig = performance.now(); const t = setInterval(() => { const nu = performance.now(), d = nu - vorig; vorig = nu; zetN((x) => x + d * .042); }, 33); return () => clearInterval(t); }, [klaar]);
@@ -75,6 +76,7 @@ function Telex({ ploeg, start }: { ploeg: Ploeg; start: () => void }) {
   });
   return <section className="telex" data-inbraak={inbraak} data-klaar={klaar} data-weg={weg} aria-labelledby="telex-kop">
     <h1 id="telex-kop" ref={kop} tabIndex={-1} className="onzichtbaar">Telex voor {ploeg.naam}</h1><div className="onzichtbaar">{regels.map((r, i) => r.t && <p key={i}>{r.t}</p>)}</div>
+    {ONTWIKKEL && sla && !weg && <button className="knop knop--ontwikkel overslaan" onClick={sla}>Intro overslaan</button>}
     <div className="telex__papier" ref={rol} aria-hidden="true"><div>{zicht}</div></div>
     <div className="telex__kast">
       <div className="telex__rol" aria-hidden="true"><i data-loopt={!klaar} style={{ "--x": `${(n * 1.9) % 96}%` } as CSSProperties} /></div>
@@ -85,7 +87,7 @@ function Telex({ ploeg, start }: { ploeg: Ploeg; start: () => void }) {
         <Toetsen n={klaar ? -1 : n} van={0} />
         {/* onder het luik zit de knop; hij komt pas omhoog als het hele bericht er staat */}
         <div className="schacht">
-          {klaar && <><i className="schacht__stralen" aria-hidden="true" /><button ref={knop} className="dienstknop" disabled={weg} onClick={() => zetWeg(true)}><span>Neem de dienst over</span></button></>}
+          {klaar && <Dienstknop knop={knop} weg={weg} druk={() => zetWeg(true)} />}
           <i className="schacht__deur" aria-hidden="true" /><i className="schacht__deur" aria-hidden="true" />
         </div>
         <Toetsen n={klaar ? -1 : n} van={15} />

@@ -34,7 +34,7 @@ export function Kamer({ sessieId, opgelost, houders, hosts, opFout, pauze, verbo
     const t = setInterval(() => { try { sessionStorage.setItem(PLEK, JSON.stringify({ id: sessieId, plek: z.plek })); } catch { /* geen opslag */ } }, 700); return () => clearInterval(t);
   }, [sessieId]);
   useEffect(() => { const z = zaal.current; if (!z) return; z.opgelost = opgelost; z.actief = actief; z.pauze = pauze || verborgen; z.zoom = zoom; z.bezet = bezet; z.ververs(); }, [opgelost, actief, pauze, verborgen, zoom, staat, bezet]);
-  useEffect(() => { if (intro) zaal.current?.intro(); }, [intro]);
+  useEffect(() => { if (intro) zaal.current?.intro(); else zaal.current?.stopIntro(); }, [intro]);
   useEffect(() => { if (feest) zaal.current?.feest(feest); }, [feest]);
   useEffect(() => { if (wijs) zaal.current?.draaiNaar(wijs.nr); }, [wijs]);
 

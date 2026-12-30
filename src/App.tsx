@@ -82,7 +82,8 @@ export function App() {
   sluitRef.current = sluit;
   const bezig = sessie && open && open > opgelost ? { s: sessie, nr: open } : null;
 
-  return (
+  return (<>
+    {ONTWIKKEL && intro && sessie?.dev && <button className="knop knop--ontwikkel overslaan" onClick={vrij}>Intro overslaan</button>}
     <div inert={bezet} data-bezet={bezet} className={`app ${sessie ? (intro ? "app--intro" : "") : "app--start"} ${open ? "app--paneel" : ""}`}>
       {sessie && <header className="balk">
         <h1 className="merk">{ploegVan(sessie.ploeg)?.naam ?? "Controlekamer 1977"}{sessie.dev && ", dev mode"}</h1>
@@ -107,7 +108,7 @@ export function App() {
         {sessie && PANELEN.map(({ nr }) => <Plaat key={sessie.id + nr} nr={nr} host={HOSTS[nr]} open={open === nr} sessie={sessie} wijzig={wijzig} toets={toets} vier={vier} sluit={sluit} />)}
         <div ref={stage} className="stage" hidden={!open || !vlak} />
         {sessie && kamerUit && !open && <Lijst opgelost={opgelost} kies={kies} />}
-        {!sessie && <Start hervat={openSessies()} begin={(p, dev) => { begin(nieuweSessie(nieuweCode(), Date.now(), { ploeg: p.id, dev })); if (!kamerUit && !matchMedia("(prefers-reduced-motion: reduce)").matches) betreed(); }} kies={begin} />}
+        {!sessie && <Start hervat={openSessies()} begin={(p, dev, zonderIntro) => { begin(nieuweSessie(nieuweCode(), Date.now(), { ploeg: p.id, dev })); if (!zonderIntro && !kamerUit && !matchMedia("(prefers-reduced-motion: reduce)").matches) betreed(); }} kies={begin} />}
       </main>
 
       {sessie && <footer className="ticker">
@@ -124,5 +125,5 @@ export function App() {
         </div>
       </Dialoog>}
     </div>
-  );
+  </>);
 }

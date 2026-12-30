@@ -84,6 +84,8 @@ export class Zaal {
     this.introT = 0; this.toetsen.clear(); this.letters.forEach((e) => e.remove());
     this.letters = PANELEN.map(({ nr }, i) => { const e = document.createElement("b"); e.className = "gijzel"; e.ariaHidden = "true"; e.textContent = GROET[i]; this.houders[nr].append(e); return e; });
   }
+  /** Breekt de binnenkomst af; de lampen komen dan rustig op. */
+  stopIntro() { if (this.introT >= INTRO.eind) return; this.introT = 99; this.letters.forEach((e) => e.remove()); this.letters = []; this.kasten.forEach((q) => q.b.rammel(9)); this.naarStart(); }
   naarStart() { Object.assign(this.plek, START); }
   /** Draait de speler rustig naar een paneel. */
   draaiNaar(nr: PaneelNr) { const p = this.plek, q = KAMER.panelen[nr]; this.draai = Math.atan2(-(q.x - p.x), -(-q.y - p.z)); this.o.opLoop(); }

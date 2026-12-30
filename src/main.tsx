@@ -3,6 +3,7 @@ import "@fontsource/barlow/latin-500.css";
 import "@fontsource/barlow/latin-600.css";
 import "@fontsource/barlow-condensed/latin-700.css";
 import "@fontsource/ibm-plex-mono/latin-500.css";
+import "@fontsource/kalam/latin-700.css";
 import "@fontsource/ibm-plex-mono/cyrillic-500.css";
 import "./stijl.css";
 import { App } from "./App";
