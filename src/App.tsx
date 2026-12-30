@@ -1,5 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Afsluiting } from "./Afsluiting";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Dialoog } from "./Dialoog";
 import { Kamer, Lijst } from "./Kamer";
 import { ONDERSCHEPT, PANELEN, statusVanPaneel, TICKER, type PaneelNr } from "./spel/panelen";
@@ -8,7 +7,13 @@ import { klok, nieuweSessie, opende, test, verstreken, type Sessie } from "./spe
 import type { Uitslag } from "./spel/validatie";
 import { Spelleider } from "./Spelleider";
 import { Start } from "./Start";
-import { Console } from "./puzzels/Console";
+import { Plaat } from "./puzzels/Plaat";
+import { juisteInvoer, ONTWIKKEL } from "./ontwikkel";
+import { HINT_NA, wachttijd } from "./spel/hints";
+
+/** Elk paneel tekent in een eigen element, zodat het zonder verlies van invoer tussen de 3D-console en het platte beeld kan wisselen. */
+const HOSTS = Object.fromEntries(PANELEN.map((p) => { const d = document.createElement("div"); d.className = "host"; return [p.nr, d]; })) as unknown as Record<PaneelNr, HTMLElement>;
+const HOUDERS = Object.fromEntries(PANELEN.map((p) => { const d = document.createElement("div"); d.append(HOSTS[p.nr]); return [p.nr, d]; })) as unknown as Record<PaneelNr, HTMLElement>;
 
 function useHash() {
   const [h, zet] = useState(location.hash);
@@ -25,15 +30,15 @@ function Klok({ sessie }: { sessie: Sessie }) {
 export function App() {
   const spelleider = useHash() === "#spelleider";
   const [sessie, zetSessie] = useState<Sessie | null>(huidige);
-  const [open, zetOpen] = useState<PaneelNr | null>(null);
+  const [open, zetOpen] = useState<PaneelNr | null>(() => (huidige()?.eind ? 6 : null));
   const [lijst, zetLijst] = useState(false);
   const [reset, zetReset] = useState(false);
-  const [einde, zetEinde] = useState(() => !!huidige()?.eind);
+  const [kamerUit, zetKamerUit] = useState(false), [krap, zetKrap] = useState(false), vloer = useRef<HTMLElement>(null), stage = useRef<HTMLDivElement>(null);
   const [wijs, zetWijs] = useState<{ nr: PaneelNr } | null>(null), opener = useRef<HTMLElement | null>(null);
   const ref = useRef(sessie); ref.current = sessie;
 
   const wijzig = useCallback((s: Sessie) => { ref.current = s; bewaar(s); zetSessie(s); }, []);
-  const begin = (s: Sessie) => { koppel(s.id); wijzig(s); zetEinde(false); };
+  const begin = (s: Sessie) => { koppel(s.id); wijzig(s); if (s.eind) zetOpen(6); };
 
   // Zelfde sessie open in een ander tabblad: neem de voortgang over.
   useEffect(() => {
@@ -41,19 +46,31 @@ export function App() {
     addEventListener("storage", f); return () => removeEventListener("storage", f);
   }, []);
 
+  // Te weinig ruimte om een heel paneel leesbaar te tonen: dan vult het paneel het beeld en kun je scrollen.
+  useEffect(() => {
+    const el = vloer.current; if (!el) return; const o = new ResizeObserver(() => zetKrap(el.clientWidth < 940 || el.clientHeight < 400)); o.observe(el); return () => o.disconnect();
+  }, [spelleider]);
+  const vlak = lijst || kamerUit || krap;
+  useLayoutEffect(() => { if (!open || !vlak || !stage.current) return; const h = HOSTS[open], thuis = HOUDERS[open]; stage.current.append(h); stage.current.scrollTop = 0; h.dataset.vlak = "true"; h.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true }); return () => { delete h.dataset.vlak; thuis.append(h); }; }, [open, vlak]);
+  const sluitRef = useRef<() => void>(() => {});
+  useEffect(() => { const f = (e: KeyboardEvent) => { if (e.key === "Escape" && !document.querySelector("dialog[open]")) sluitRef.current(); }; addEventListener("keydown", f); return () => removeEventListener("keydown", f); }, []);
+
   if (spelleider) return <Spelleider />;
 
   const opgelost = sessie?.opgelost ?? 0;
   const toets = (nr: PaneelNr): Uitslag => { const r = test(ref.current!, nr, Date.now()); if (r.sessie !== ref.current) wijzig(r.sessie); return r.uitslag; };
   const kies = (nr: PaneelNr) => { if (statusVanPaneel(nr, ref.current?.opgelost ?? 0) !== "geblokkeerd" && ref.current) { wijzig(opende(ref.current, nr, Date.now())); opener.current = document.activeElement as HTMLElement | null; zetOpen(nr); } };
   const sluit = (volgende = false) => {
-    const klaar = open === 6 && ref.current?.eind, nr = ref.current?.opgelost ?? 0; zetOpen(null); if (klaar) { zetEinde(true); return; }
+    if (!open) return; const nr = ref.current?.opgelost ?? 0; zetOpen(null);
     if (volgende && nr < 6) zetWijs({ nr: (nr + 1) as PaneelNr }); const o = opener.current, terug = volgende && nr < 6 ? nr : (open ?? 1) - 1;
     requestAnimationFrame(() => (o?.isConnected ? o : document.querySelectorAll<HTMLElement>(".lijst button")[terug])?.focus());
   };
 
+  sluitRef.current = sluit;
+  const bezig = sessie && open && open > opgelost ? { s: sessie, nr: open } : null;
+
   return (
-    <div className={`app ${sessie ? "" : "app--start"}`}>
+    <div className={`app ${sessie ? "" : "app--start"} ${open ? "app--paneel" : ""}`}>
       <header className="balk">
         <h1 className="merk">Controlekamer 1977</h1>
         {sessie && <>
@@ -63,16 +80,22 @@ export function App() {
           </div>
           <Klok sessie={sessie} />
           <nav className="balk__knoppen" aria-label="Spel">
+            {ONTWIKKEL && bezig && <>
+              <button className="knop knop--ontwikkel" onClick={() => wijzig({ ...bezig.s, invoer: { ...bezig.s.invoer, [bezig.nr]: { ...bezig.s.invoer[bezig.nr], ...juisteInvoer(bezig.nr, bezig.s) } } })}>Vul juiste oplossing in</button>
+              {wachttijd(bezig.nr, bezig.s, Date.now()) > 0 && <button className="knop knop--ontwikkel" onClick={() => wijzig({ ...bezig.s, geopend: { ...bezig.s.geopend, [bezig.nr]: Date.now() - HINT_NA } })}>Wachttijd overslaan</button>}
+            </>}
+            {open && <button className="knop knop--terug" onClick={() => sluit()}>Stap terug <kbd>Esc</kbd></button>}
             <button className="knop knop--weergave" aria-pressed={lijst} onClick={() => { zetOpen(null); zetLijst(!lijst); }}>Lijstweergave</button>
-            {sessie.eind && <button className="knop" onClick={() => zetEinde(true)}>Eindscherm</button>}
-            <button className="knop" onClick={() => zetReset(true)}>Opnieuw beginnen</button>
+            {sessie.eind && !open && <button className="knop" onClick={() => kies(6)}>Eindscherm</button>}
+            {!open && <button className="knop" onClick={() => zetReset(true)}>Opnieuw beginnen</button>}
           </nav>
         </>}
       </header>
 
-      <main className={`vloer ${lijst && !open ? "vloer--lijst" : ""}`}>
-        <Kamer sessieId={sessie?.id ?? null} opgelost={opgelost} pauze={reset || (einde && !!sessie?.eind)} verborgen={lijst && !!sessie && !open} zoom={open} wijs={wijs} kies={kies} />
-        {sessie && open && <Console key={open} nr={open} sessie={sessie} wijzig={wijzig} toets={() => toets(open)} sluit={sluit} />}
+      <main ref={vloer} className={`vloer ${lijst && !open ? "vloer--lijst" : ""}`}>
+        <Kamer sessieId={sessie?.id ?? null} opgelost={opgelost} houders={HOUDERS} pauze={reset} verborgen={lijst && !!sessie} zoom={open} wijs={wijs} kies={kies} opFout={() => zetKamerUit(true)} />
+        {sessie && PANELEN.map(({ nr }) => <Plaat key={sessie.id + nr} nr={nr} host={HOSTS[nr]} open={open === nr} sessie={sessie} wijzig={wijzig} toets={toets} sluit={sluit} />)}
+        <div ref={stage} className="stage" hidden={!open || !vlak} />
         {sessie && !open && <Lijst opgelost={opgelost} kies={kies} />}
         {!sessie && <Start hervat={openSessies()} start={() => begin(nieuweSessie(nieuweCode(), Date.now()))} kies={begin} />}
       </main>
@@ -83,12 +106,11 @@ export function App() {
         <p className="ticker__sessie">Sessie {sessie.id}</p>
       </footer>}
 
-      {sessie?.eind && einde && <Afsluiting tijd={klok(verstreken(sessie, 0))} sluit={() => zetEinde(false)} />}
       {sessie && reset && <Dialoog titel="Opnieuw beginnen?" klasse="dialoog--klein" sluit={() => zetReset(false)}>
         <p>Alle herstelde panelen, invoer en speeltijd van sessie {sessie.id} worden gewist. Dit kan niet ongedaan gemaakt worden.</p>
         <div className="rij">
           <button className="knop knop--groot" onClick={() => zetReset(false)}>Verder spelen</button>
-          <button className="knop knop--groot knop--gevaar" onClick={() => { verwijder(sessie.id); ref.current = null; zetSessie(null); zetOpen(null); zetReset(false); zetEinde(false); }}>Wis en begin opnieuw</button>
+          <button className="knop knop--groot knop--gevaar" onClick={() => { verwijder(sessie.id); ref.current = null; zetSessie(null); zetOpen(null); zetReset(false); }}>Wis en begin opnieuw</button>
         </div>
       </Dialoog>}
     </div>

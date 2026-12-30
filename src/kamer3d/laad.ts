@@ -6,7 +6,7 @@ import data from "../assets/hal/kamer.json";
 const beelden = import.meta.glob<string>("../assets/hal/*.webp", { eager: true, import: "default", query: "?url" });
 type Plek = { x: number; y: number; rot: number };
 interface Deel { mat: string; klein: boolean; n: number; i: number; pos: number; nor: number; uv0: number | null; uv1: number | null; licht: number | null; idx: number; idx32: boolean }
-export const KAMER = data as unknown as { schaal: number; licht: number[]; delen: Deel[]; panelen: Record<string, Plek>; vuur: Record<string, number[]>; zwaai: number[][]; ruimte: number[] };
+export const KAMER = data as unknown as { schaal: number; licht: number[]; delen: Deel[]; panelen: Record<string, Plek>; vuur: Record<string, number[]>; zwaai: number[][]; ruimte: number[]; plaat: number[] };
 
 async function bytes(url: string): Promise<ArrayBuffer> {
   // In een los HTML-bestand is de geometrie een data-adres; fetch daarop kan geblokkeerd zijn.
@@ -15,7 +15,7 @@ async function bytes(url: string): Promise<ArrayBuffer> {
   return new Response(new Blob([ruw]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
 }
 function textuur(url: string, kleur = true): Promise<THREE.Texture> {
-  return new Promise((ok, fout) => { const i = new Image(); i.onload = () => { const t = new THREE.Texture(i); if (kleur) { t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestMipmapLinearFilter; } else { t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; } t.needsUpdate = true; ok(t); }; i.onerror = () => fout(new Error("Beeld laadt niet")); i.src = url; });
+  return new Promise((ok, fout) => { const i = new Image(); i.onload = () => { const t = new THREE.Texture(i); if (kleur) { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; } else { t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; } t.needsUpdate = true; ok(t); }; i.onerror = () => fout(new Error("Beeld laadt niet")); i.src = url; });
 }
 
 export async function laadKamer() {

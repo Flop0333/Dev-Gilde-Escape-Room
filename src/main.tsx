@@ -1,7 +1,9 @@
 import { createRoot } from "react-dom/client";
-import "@fontsource/jersey-10/latin-400.css";
-import "@fontsource/pixelify-sans/cyrillic-400.css";
-import "@fontsource/vt323/latin-400.css";
+import "@fontsource/barlow/latin-500.css";
+import "@fontsource/barlow/latin-600.css";
+import "@fontsource/barlow-condensed/latin-700.css";
+import "@fontsource/ibm-plex-mono/latin-500.css";
+import "@fontsource/ibm-plex-mono/cyrillic-500.css";
 import "./stijl.css";
 import { App } from "./App";
 import { geheugen } from "./spel/opslag";

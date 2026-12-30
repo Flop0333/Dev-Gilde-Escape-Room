@@ -1,6 +1,6 @@
 # Controlekamer 1977
 
-Nederlandstalige web-escape-room voor de lancering van de Developers Gilde-kennisbank. Ploegen staan in een kleine, brandende 3D-controlekamer in pixelstijl, herstellen de zes panelen om hen heen en zoeken daarvoor kennis in SharePoint, bij elkaar en in de ruimte.
+Nederlandstalige web-escape-room voor de lancering van de Developers Gilde-kennisbank. Ploegen staan in een brandende, ronde 3D-controlekamer, herstellen de zes panelen om hen heen en zoeken daarvoor kennis in SharePoint, bij elkaar en in de ruimte.
 
 ## Starten
 
@@ -41,8 +41,8 @@ Alleen adressen met `https://` worden geaccepteerd. Zonder adres blijft het spel
 | Map | Inhoud |
 |---|---|
 | `src/spel/` | Panelen, validatie, sessies en opslag, zonder React |
-| `src/puzzels/` | De ingezoomde console en de zes puzzels |
-| `src/kamer3d/` | De kamer in three.js: laden, belichting, vuur, pixelfilter, rondkijken en inzoomen |
+| `src/puzzels/` | Het bedieningsvlak van een console en de zes puzzels |
+| `src/kamer3d/` | De kamer in three.js: laden, belichting, vuur, rondkijken en inzoomen |
 | `tools/scene/` | Blenderscript dat de kamer bouwt en het licht berekent |
 | `tests/` | Unittests en browsertests |
 
@@ -60,7 +60,7 @@ python tools/scene/textures.py /tmp/tex                # wijzerplaten en schema'
 python tools/scene/hal.py /tmp/hal 1024 32             # kamer en licht, ongeveer twee minuten
 ```
 
-Kopieer `kamer.pak` en `kamer.json` naar `src/assets/hal/` en sla `licht.png` en de texturen daar op als WebP. De texturen zijn bewust verkleind tot 40 tot 120 pixels breed. Het kleurenpalet staat in `src/kamer3d/pixel.ts`. De hintteksten en de wachttijd staan in `src/spel/hints.ts`.
+Kopieer `kamer.pak` en `kamer.json` naar `src/assets/hal/` en sla `licht.png` en de texturen daar op als WebP. De bedieningsvlakken zijn gewone HTML van 1260 bij 660 pixels die met `CSS3DRenderer` vast op de consoles zitten. Tekst en indeling pas je dus aan in `src/puzzels/` en `src/stijl.css`, zonder Blender. De hintteksten en de wachttijd staan in `src/spel/hints.ts`.
 
 ## Taken
 

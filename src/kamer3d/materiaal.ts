@@ -2,9 +2,9 @@ import * as THREE from "three";
 
 /** Lineaire kleuren per materiaal, gelijk aan KLEUR in tools/scene/hal.py. glans: 0 mat, 1 spiegelend. */
 const VERF: Record<string, { k: [number, number, number]; glans?: number; metaal?: boolean; soort?: string }> = {
-  olijf: { k: [.17, .205, .125], glans: .35 }, groen: { k: [.27, .32, .25], glans: .35 }, beige: { k: [.46, .40, .27], glans: .3 }, donker: { k: [.035, .037, .033], glans: .2 },
+  olijf: { k: [.20, .30, .27], glans: .3 }, groen: { k: [.40, .47, .41], glans: .3 }, beige: { k: [.58, .54, .43], glans: .3 }, donker: { k: [.035, .037, .033], glans: .2 },
   staal: { k: [.42, .42, .40], glans: .5, metaal: true }, chroom: { k: [.62, .62, .6], glans: .9, metaal: true }, bakeliet: { k: [.02, .018, .016], glans: .5 }, glas: { k: [.008, .012, .009], glans: .8 },
-  muur: { k: [.36, .35, .26], soort: "MUUR" }, vloer: { k: [.15, .16, .12], glans: .55, soort: "VLOER" }, plafond: { k: [.30, .30, .24] }, rood: { k: [.42, .03, .02], glans: .5 }, plaat: { k: [.62, .58, .44], glans: .2 },
+  muur: { k: [.50, .52, .45], soort: "MUUR" }, vloer: { k: [.20, .22, .20], glans: .55, soort: "VLOER" }, plafond: { k: [.36, .37, .33] }, rood: { k: [.42, .03, .02], glans: .5 }, plaat: { k: [.62, .58, .44], glans: .2 },
   hout: { k: [.14, .075, .035], glans: .3 }, leer: { k: [.05, .028, .018], glans: .2 }, beton: { k: [.30, .29, .25] }, buisblauw: { k: [.05, .15, .21], glans: .4 }, buisrood: { k: [.33, .07, .04], glans: .4 },
 };
 /** Lampjes en buizen: kleur tijdens de crisis en kleur in een rustige zone. */
@@ -45,11 +45,11 @@ void main(){
   vec3 l = texture2D(lichtkaart, vL).rgb;
   #endif
   l = l * l * schaal;
-  float tlAan = mix(.10, 1., rust);
+  float tlAan = mix(.32, 1., rust);
   vec3 tl = l.r * tlAan * vec3(1.9, 2.05, 1.7), alarm = l.g * (1. - algemeen * .85) * (1. - rust) * puls * vec3(1.5, .06, .03), vuur = l.b * (1. - blus) * flakker * vec3(2.6, .92, .22);
   // schijnwerper op het paneel dat aan de beurt is
-  float sp = spotAan * smoothstep(1.5, .5, length(vP.xz - spot.xz)) * smoothstep(3.1, 1.6, vP.y);
-  vec3 L = tl + alarm + vuur + vec3(.02, .021, .018) + sp * vec3(1.15, .86, .42) * (.35 + .65 * max(N.y, 0.) + .35 * abs(dot(N, V)));
+  float sp = spotAan * smoothstep(2., .6, length(vP.xz - spot.xz)) * smoothstep(3.2, 1.6, vP.y);
+  vec3 L = tl + alarm + vuur + vec3(.05, .055, .05) + sp * vec3(1.1, .92, .6) * (.35 + .65 * max(N.y, 0.) + .35 * abs(dot(N, V)));
   vec3 a = kleur;
   #ifdef KAART
     a = texture2D(kaart, vU).rgb;
@@ -59,15 +59,15 @@ void main(){
   #else
     float g1 = korrel(vP * .23, N), g2 = korrel(vP * 1.7 + .37, N), g3 = korrel(vec3(vP.x * 3.1, vP.y * .22, vP.z * 3.1), N);
     #ifdef VLOER
-      vec2 t = vP.xz * 2.5; vec2 c = floor(t); vec2 f = abs(fract(t) - .5); a *= mod(c.x + c.y, 2.) < .5 ? 1. : .62;
-      a *= .88 + .24 * fract(sin(dot(c, vec2(12.98, 78.23))) * 43758.5); a *= 1. - .5 * smoothstep(.485, .497, max(f.x, f.y)); a *= .62 + .7 * g1; a = mix(a, a * .45, smoothstep(.62, .8, g2) * .6);
+      vec2 t = vP.xz * 1.6; vec2 c = floor(t); vec2 f = abs(fract(t) - .5); a *= mod(c.x + c.y, 2.) < .5 ? 1. : .62;
+      a *= .88 + .24 * fract(sin(dot(c, vec2(12.98, 78.23))) * 43758.5); a *= 1. - .5 * smoothstep(.485, .497, max(f.x, f.y)); a *= .86 + .26 * g1;
     #elif defined(MUUR)
-      a = vP.y < 1.45 ? vec3(.15, .19, .125) : vP.y < 1.5 ? vec3(.03) : a; a *= .65 + .65 * g1; a = mix(a, vec3(.09, .07, .045), smoothstep(.56, .82, g3) * .55); a = mix(a, vec3(.25, .23, .19), smoothstep(.80, .86, g2) * smoothstep(.45, .7, g1) * .7);
+      a = vP.y < 1.1 ? vec3(.16, .25, .22) : vP.y < 1.14 ? vec3(.75, .35, .05) : a; a *= .88 + .22 * g1; a = mix(a, a * .7, smoothstep(.6, .85, g3) * .35);
     #else
-      a *= .74 + .5 * g1; if (abs(N.y) < .6) a = mix(a, a * vec3(.42, .36, .28), smoothstep(.55, .85, g3) * .7); a = mix(a, vec3(.13, .09, .055), smoothstep(.80, .86, g2) * smoothstep(.45, .7, g1) * .7);
+      a *= .92 + .14 * g1 + .04 * g2; if (abs(N.y) < .6) a = mix(a, a * .72, smoothstep(.6, .9, g3) * .3);
     #endif
   #endif
-  // één harde glans in plaats van echte weerspiegeling: past bij de pixelstijl
+  // zachte glans van het plafondlicht
   float glim = glans * pow(max(dot(reflect(-V, N), vec3(0., 1., 0.)), 0.), 6.);
   #ifdef METAAL
     kleurUit = a * L * (.8 + .5 * N.y) + L * glim * .5;
@@ -82,10 +82,10 @@ void main(){
 }`;
 
 function ruisTextuur(): THREE.Texture {
-  // herhaalbare waarderuis in vier octaven, bewust grof
-  const N = 128, uit = new Uint8Array(N * N * 4); let zaad = 1977; const rnd = () => (zaad = (zaad * 16807) % 2147483647) / 2147483647;
+  // herhaalbare waarderuis in vier octaven
+  const N = 256, uit = new Uint8Array(N * N * 4); let zaad = 1977; const rnd = () => (zaad = (zaad * 16807) % 2147483647) / 2147483647;
   const v = new Float32Array(N * N); let amp = .5;
-  for (const c of [6, 14, 32]) {
+  for (const c of [6, 14, 32, 80]) {
     const r = Float32Array.from({ length: c * c }, rnd);
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
       const fx = x / N * c, fy = y / N * c, ix = Math.floor(fx), iy = Math.floor(fy); let u = fx - ix, w = fy - iy; u = u * u * (3 - 2 * u); w = w * w * (3 - 2 * w);
@@ -95,7 +95,7 @@ function ruisTextuur(): THREE.Texture {
   }
   let lo = 9, hi = 0; for (const q of v) { lo = Math.min(lo, q); hi = Math.max(hi, q); }
   v.forEach((q, i) => { const b = 255 * (q - lo) / (hi - lo); uit.set([b, b, b, 255], i * 4); });
-  const t = new THREE.DataTexture(uit, N, N); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
+  const t = new THREE.DataTexture(uit, N, N); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
 }
 
 export type Gedeeld = ReturnType<typeof gedeeld>;

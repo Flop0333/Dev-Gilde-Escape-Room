@@ -15,9 +15,9 @@
     "printvellen": "node tools/printvellen.mjs"
   },
   "dependencies": {
-    "@fontsource/jersey-10": "^6.0.0",
-    "@fontsource/pixelify-sans": "^6.0.0",
-    "@fontsource/vt323": "^6.0.1",
+    "@fontsource/barlow": "^6.0.1",
+    "@fontsource/barlow-condensed": "^6.0.1",
+    "@fontsource/ibm-plex-mono": "^6.0.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "three": "^0.188.0"

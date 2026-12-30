@@ -1,4 +1,4 @@
-"""Bouwt de kleine ronde controlekamer in Blender (bpy), bakt het licht en schrijft de geometrie weg.
+"""Bouwt de ronde controlekamer in Blender (bpy), bakt het licht en schrijft de geometrie weg.
 Gebruik: hal.py <uitmap> [lightmapmaat] [samples]
 Uitvoer: kamer.pak (geometrie, gzip), kamer.json (indeling, botsvakken, panelen) en licht.png.
 Lichtkaart: R = tl-buizen, G = zwaailichten, B = vuur; als wortel opgeslagen. Kleine onderdelen krijgen hetzelfde per hoekpunt."""
@@ -66,7 +66,8 @@ def bots(x0, x1, y0, y1):
     p = [M @ Vector((x, y, 0)) for x in (x0, x1) for y in (y0, y1)]; BOTS.append([round(f(q[i] for q in p), 3) for i, f in ((0, min), (0, max), (1, min), (1, max))])
 
 # ---------- paneelkast; oorsprong midden-achter op de vloer, voorkant naar -y ----------
-FY = -.6; HW = .8; TOP = 2.25
+FY = -.6; HW = 1.15; TOP = 2.43
+PLAAT = (1.08, 1.22, 2.351)   # halve breedte, onder en boven van het bedieningsvlak; daar tekent de webpagina het paneel
 A, B = Vector((0, -1.3, .88)), Vector((0, -.64, 1.14)); kant = math.atan2(B.z-A.z, B.y-A.y); N = Vector((0, -math.sin(kant), math.cos(kant)))
 def op(x, t): p = A.lerp(B, t); return Matrix.Translation((x, p.y, p.z)) @ Matrix.Rotation(kant, 4, "X")
 class In:
@@ -77,9 +78,9 @@ lampsoort = lambda: random.choice(["lampA", "lampA", "lampB", "lampC", "lampD", 
 def lamp(x, z, r=.02, m=None, y=FY): cyl((x, y-.006, z), r*1.35, .014, "chroom", n=12); bol((x, y-.012, z), r, m or lampsoort(), 8)
 def meter(x, z, r, k, y=FY): cyl((x, y-.012, z), r*1.16, .03, "bakeliet", n=24); schijf(x, z, r, y-.0285, f"t_dial{k%6}"); ring((x, y-.03, z), r*1.05, r*.055, "chroom", N=28)
 def lessenaar(idx):
-    """Grove, van veraf leesbare knoppen: in de pixelweergave verdwijnt fijn detail."""
+    """Grove, van veraf leesbare knoppen."""
     for soort, t in ([("s", .28), ("b", .70)] if idx % 2 else [("b", .28), ("k", .70)]):
-        n = {"s": 7, "b": 8, "k": 5}[soort]
+        n = {"s": 10, "b": 11, "k": 7}[soort]
         for i in range(n):
             with In(op(-HW+.16+(2*HW-.32)*i/(n-1), t)):
                 if soort == "s":
@@ -101,33 +102,21 @@ PANEEL = {}
 def paneel(nr, x, y, rot, lak):
     PANEEL[nr] = dict(x=x, y=y, rot=rot)
     with bij(x, y, rot):
-        kast(lak, nr); f = FY
-        if nr == 1:
-            box(-.68, .68, f-.04, f, 1.5, 2.18, "bakeliet", .008); quad(-.63, .63, 1.53, 2.15, f-.042, "t_tegels"); box(-.3, .3, f-.03, f, 1.22, 1.44, "bakeliet", .01); meter(-.5, 1.33, .09, 0); meter(.5, 1.33, .09, 1)
-        elif nr == 2:
-            box(-.6, .6, f-.14, f, 1.36, 2.17, "beige", .04); box(-.53, .53, f-.155, f-.1, 1.43, 2.10, "bakeliet", .02)
-            for k in range(5): lamp(-.4+k*.2, 1.26, .035)
-        elif nr == 3:
-            box(-.6, .6, f-.02, f, 1.55, 2.18, "staal", .008); quad(-.57, .57, 1.575, 2.155, f-.022, "t_pumps"); box(-.2, .2, f-.02, f, 1.26, 1.46, "bakeliet", .01)
-            for s in (-1, 1):
-                ring((s*.42, f-.09, 1.36), .115, .014, "rood"); cyl((s*.42, f-.05, 1.36), .022, .1, "staal")
-                for a in range(3):
-                    with In(Matrix.Translation((s*.42, f-.09, 1.36)) @ Matrix.Rotation(a*pi/3, 4, "Y")): cyl((0, 0, 0), .008, .23, "rood", "Z", 6)
-        elif nr == 4:
-            box(-.66, .66, f-.05, f, 1.5, 2.18, "staal", .015); box(-.63, .63, f-.055, f-.045, 1.53, 2.15, "donker")
-            box(-.4, .4, f-.03, f, 1.22, 1.44, "bakeliet", .01); lamp(-.55, 1.33, .04, "lampA"); lamp(.55, 1.33, .04, "bakeliet"); box(-.11, .11, f-.1, f-.05, 1.555, 1.62, "chroom", .01)
-        elif nr == 5:
-            cyl((0, f-.02, 1.74), .47, .06, "bakeliet", n=56); schijf(0, 1.74, .417, f-.0515, "t_pressure", 56); ring((0, f-.05, 1.74), .44, .02, "chroom", N=56, n=8)
-            for s in (-1, 1): meter(s*.62, 1.3, .085, 3+s); lamp(s*.62, 1.52, .025); lamp(s*.62, 2.1, .025)
-        else:
-            quad(-.7, .7, 1.42, 2.2, f-.012, "t_hazard"); box(-.6, .6, f-.04, f-.005, 1.49, 2.13, "bakeliet", .01); box(-.55, -.29, f-.005, f, 1.27, 1.36, "plaat", klein=True)
-            cyl((0, f-.01, 1.31), .05, .03, "chroom"); lamp(.3, 1.31, .03); lamp(.45, 1.31, .03)
+        kast(lak, nr); f = FY; b, z0, z1 = PLAAT
+        quad(-b, b, z0, z1, f-.004, "donker")
+        for x0, x1, a0, a1 in ((-b-.05, b+.05, z1, z1+.045), (-b-.05, b+.05, z0-.045, z0), (-b-.05, -b, z0, z1), (b, b+.05, z0, z1)): box(x0, x1, f-.05, f, a0, a1, "staal", .01)
         # verlicht bord boven op de kast
-        for s in (-1, 1): box(s*.4-.02, s*.4+.02, -.42, -.38, TOP+.07, 2.52, "staal")
-        box(-.58, .58, -.46, -.34, 2.50, 2.92, "donker", .01)
+        for q in (-1, 1): box(q*.5-.025, q*.5+.025, -.42, -.38, TOP+.07, TOP+.24, "staal")
+        box(-.76, .76, -.46, -.34, TOP+.22, TOP+.68, "donker", .01)
+def rek(k):
+    """Smal instrumentenrek in de hoek tussen twee panelen."""
+    box(-.38, .38, -.42, 0, 0, 2.3, "groen" if k % 2 else "beige", .015); quad(-.32, .32, 1.86, 2.22, -.424, "t_tegels")
+    for q in (-1, 1): meter(q*.17, 1.66, .13, k+(q > 0)*3, -.42)
+    for a in range(5):
+        for b in range(3): lamp(-.26+a*.13, 1.24+b*.1, .024, y=-.42)
 
 # ---------- ronde zaal: zeven vakken om de speler heen, zes panelen en een deur ----------
-R, H, VAK = 3.15, 3.5, 2*pi/7
+R, H, VAK = 4.0, 3.7, 2*pi/7
 def richting(nr): return -pi + VAK*nr            # met de klok mee vanaf het noorden; vak 0 is de deur
 hoeken = [((R+.14)/math.cos(VAK/2)*math.sin(-pi+VAK*(k+.5)), (R+.14)/math.cos(VAK/2)*math.cos(-pi+VAK*(k+.5))) for k in range(7)]
 mesh([(x, y, 0) for x, y in hoeken][::-1], [tuple(range(7))], "vloer"); mesh([(x, y, H) for x, y in hoeken], [tuple(range(7))], "plafond")
@@ -137,11 +126,11 @@ for nr, lak in enumerate(("olijf", "groen", "beige", "groen", "olijf", "groen"),
 # leidingen en kabelgoten tussen de panelen
 for k in range(7):
     t = -pi + VAK*(k+.5); x, y = math.sin(t), math.cos(t)
-    for d, r, m in ((3.12, .10, "buisblauw" if k % 2 else "buisrood"), (2.86, .06, "staal")): cyl((x*d, y*d, H/2), r, H, m, "Z", 10, False)
-    cyl((x*3.12, y*3.12, 1.2), .15, .08, "staal", "Z", 10); cyl((x*3.12, y*3.12, 2.5), .15, .08, "staal", "Z", 10)
+    for d, q, r, m in ((4.32, -.46, .08, "buisrood"), (4.32, .46, .08, "buisblauw")): cyl((x*d+y*q, y*d-x*q, H/2), r, H, m, "Z", 12, False)
+    with bij(x*4.25, y*4.25, -math.degrees(t)): rek(k)
 for k in range(7):   # ring van buizen onder het plafond
     a = Vector((*hoeken[k-1], 0))*.86; b = Vector((*hoeken[k], 0))*.86; m = (a+b)/2; g = math.atan2(b.y-a.y, b.x-a.x)
-    with In(Matrix.Translation((m.x, m.y, 0)) @ Matrix.Rotation(g, 4, "Z")): cyl((0, 0, 3.22), .08, (b-a).length+.08, "buisrood", "X", 10, False); cyl((0, .2, 3.30), .06, (b-a).length, "buisblauw", "X", 10, False)
+    with In(Matrix.Translation((m.x, m.y, 0)) @ Matrix.Rotation(g, 4, "Z")): cyl((0, 0, 3.42), .08, (b-a).length+.08, "buisrood", "X", 10, False); cyl((0, .2, 3.50), .06, (b-a).length, "buisblauw", "X", 10, False)
 # deur en spullen in vak 0
 with bij(0, -R-.1, 180):
     box(-.85, .85, -.12, 0, 0, 2.35, "staal", .02); box(-.75, -.01, -.17, -.12, .05, 2.25, "olijf", .012); box(.01, .75, -.17, -.12, .05, 2.25, "olijf", .012); ring((0, -.27, 1.15), .24, .03, "rood", N=16); cyl((0, -.2, 1.15), .05, .16, "staal")
@@ -152,11 +141,11 @@ with bij(0, -R-.1, 180):
     box(.92, 1.38, -.62, -.2, .765, .93, "beige", .02); mesh([(.98,-.66,.80),(1.32,-.66,.80),(1.32,-.42,.96),(.98,-.42,.96),(1.32,-.25,1.12),(.98,-.25,1.12)], [(0,1,2,3),(3,2,4,5)], "t_paper", True, [(0,0),(1,0),(1,.5),(0,.5),(0,.5),(1,.5),(1,1),(0,1)])
     box(-1.42, -.98, -.5, -.05, 0, .85, "groen", .012); box(-1.32, -1.06, -.4, -.12, .855, .94, "rood", .02); box(-1.35, -1.03, -.24, -.16, .97, 1.03, "rood", .01)
 # verlichting als voorwerp
-TL = [(1.15*math.sin(k*2*pi/3), 1.15*math.cos(k*2*pi/3)) for k in range(3)]
+TL = [(1.6*math.sin(k*2*pi/3), 1.6*math.cos(k*2*pi/3)) for k in range(3)]
 for k, (x, y) in enumerate(TL):
-    with bij(x, y, -120*k+90): box(-.14, .14, -.62, .62, 3.30, 3.40, "staal", .008); [cyl((s*.07, 0, 3.27), .03, 1.15, "tl", "Y", 6) for s in (-1, 1)]; [box(-.01, .01, s*.4-.01, s*.4+.01, 3.4, H, "staal", klein=True) for s in (-1, 1)]
-ZW = [(3.0*math.sin(-pi+VAK*(k+.5)), 3.0*math.cos(-pi+VAK*(k+.5))) for k in (0, 2, 4, 6)]
-for x, y in ZW: cyl((x*.93, y*.93, 2.98), .12, .06, "bakeliet", "Z", 10); bol((x*.93, y*.93, 2.88), .11, "zwaai", 10)
+    with bij(x, y, -120*k+90): box(-.14, .14, -.8, .8, 3.48, 3.58, "staal", .008); [cyl((s*.07, 0, 3.45), .03, 1.5, "tl", "Y", 6) for s in (-1, 1)]; [box(-.01, .01, s*.4-.01, s*.4+.01, 3.58, H, "staal", klein=True) for s in (-1, 1)]
+ZW = [(3.85*math.sin(-pi+VAK*(k+.5)), 3.85*math.cos(-pi+VAK*(k+.5))) for k in (0, 2, 4, 6)]
+for x, y in ZW: cyl((x*.93, y*.93, 2.52), .12, .06, "bakeliet", "Z", 10); bol((x*.93, y*.93, 2.60), .11, "zwaai", 10); box(x*.93-.1, x*.93+.1, y*.93-.1, y*.93+.1, 2.3, 2.5, "bakeliet")
 
 # ---------- samenvoegen ----------
 def samen(lijst, naam):
@@ -181,10 +170,10 @@ def licht(soort, p, e, maat, rot=(0,0,0), sy=None):
     o = bpy.data.objects.new("l", d); o.location = p; o.rotation_euler = rot; S.collection.objects.link(o); return o
 vuurplek = {}
 for nr, p in PANEEL.items():
-    m = Matrix.Rotation(math.radians(p["rot"]), 4, "Z"); d = m @ Vector((.66*(-1)**nr, -.3, 0)); vuurplek[nr] = (p["x"]+d.x, p["y"]+d.y, 2.32)
-LICHTEN = [[licht("AREA", (x, y, 3.2), 34, .4, (0, 0, math.radians(-120*k+90)), 1.1) for k, (x, y) in enumerate(TL)],
-           [licht("POINT", (x*.88, y*.88, 2.78), 14, .1) for x, y in ZW],
-           [licht("POINT", (x*.94, y*.94, z+.35), 16, .14) for x, y, z in vuurplek.values()]]
+    m = Matrix.Rotation(math.radians(p["rot"]), 4, "Z"); d = m @ Vector((.98*(-1)**nr, -.3, 0)); vuurplek[nr] = (p["x"]+d.x, p["y"]+d.y, TOP+.07)
+LICHTEN = [[licht("AREA", (x, y, 3.4), 62, .4, (0, 0, math.radians(-120*k+90)), 1.5) for k, (x, y) in enumerate(TL)],
+           [licht("POINT", (x*.86, y*.86, 2.75), 22, .1) for x, y in ZW],
+           [licht("POINT", (x*.94, y*.94, z+.4), 22, .14) for x, y, z in vuurplek.values()]]
 img = bpy.data.images.new("licht", MAAT, MAAT, float_buffer=True, alpha=False); img.colorspace_settings.name = "Non-Color"
 for m in g.data.materials: n = m.node_tree.nodes.new("ShaderNodeTexImage"); n.image = img; m.node_tree.nodes.active = n
 kaart = np.zeros((MAAT, MAAT, 3), np.float32); hoek = np.zeros((len(k.data.loops), 3), np.float32)
@@ -212,7 +201,7 @@ delen, blob = [], bytearray()
 def put(a):
     while len(blob) % 4: blob.append(0)
     o = len(blob); blob.extend(a.tobytes()); return o
-SCH = 8000.
+SCH = 6000.   # int16: tot 5,4 m van het midden
 for ob, kl in ((g, hoek*0), (k, hoek)):
     d = ob.data; L = len(d.loops); vi = np.zeros(L, np.int32); d.loops.foreach_get("vertex_index", vi); co = np.zeros(len(d.vertices)*3, np.float32); d.vertices.foreach_get("co", co); co = co.reshape(-1, 3)
     no = np.zeros(L*3, np.float32); d.corner_normals.foreach_get("vector", no); no = no.reshape(-1, 3)
@@ -229,5 +218,5 @@ for ob, kl in ((g, hoek*0), (k, hoek)):
         delen.append(dict(mat=d.materials[m].name, klein=ob is k, n=n, i=len(inv), pos=put(pad(u[:, 0:3], np.int16)), nor=put(pad(u[:, 3:6], np.int8)), uv0=put(u[:, 6:8].astype(np.uint16)) if d.materials[m].name.startswith("t_") else None, uv1=None if ob is k else put(u[:, 8:10].astype(np.uint16)), licht=put(pad(u[:, 10:13], np.uint8)) if ob is k else None, idx=put(inv.astype(np.uint32 if n > 65535 else np.uint16)), idx32=bool(n > 65535)))
 import gzip
 open(f"{OUT}/kamer.pak", "wb").write(gzip.compress(bytes(blob), 9))
-json.dump(dict(schaal=SCH, licht=schaal, delen=delen, panelen=PANEEL, vuur=vuurplek, tl=TL, zwaai=ZW, ruimte=[1.42, H]), open(f"{OUT}/kamer.json", "w"))
+json.dump(dict(schaal=SCH, licht=schaal, delen=delen, panelen=PANEEL, vuur=vuurplek, tl=TL, zwaai=ZW, ruimte=[2.2, H], plaat=[2*PLAAT[0], PLAAT[1], PLAAT[2], -FY+.012]), open(f"{OUT}/kamer.json", "w"))
 print("klaar", len(blob)//1024, "kB", len(delen), "delen")

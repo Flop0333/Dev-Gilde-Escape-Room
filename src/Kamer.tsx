@@ -11,20 +11,20 @@ export function StatusIcoon({ status }: { status: Status }) {
 }
 
 const PLEK = "ck77.plek";
-interface Props { sessieId: string | null; opgelost: number; pauze: boolean; verborgen: boolean; zoom: PaneelNr | null; wijs: { nr: PaneelNr } | null; kies: (nr: PaneelNr) => void }
+interface Props { sessieId: string | null; opgelost: number; houders: Record<PaneelNr, HTMLElement>; opFout: () => void; pauze: boolean; verborgen: boolean; zoom: PaneelNr | null; wijs: { nr: PaneelNr } | null; kies: (nr: PaneelNr) => void }
 
-export function Kamer({ sessieId, opgelost, pauze, verborgen, zoom, wijs, kies }: Props) {
-  const doek = useRef<HTMLCanvasElement>(null), zaal = useRef<Zaal | null>(null), kiesRef = useRef(kies); kiesRef.current = kies;
+export function Kamer({ sessieId, opgelost, houders, opFout, pauze, verborgen, zoom, wijs, kies }: Props) {
+  const doek = useRef<HTMLCanvasElement>(null), laag = useRef<HTMLDivElement>(null), zaal = useRef<Zaal | null>(null), kiesRef = useRef(kies); kiesRef.current = kies;
   const [staat, zetStaat] = useState<"laden" | "klaar" | "fout">("laden"), [doel, zetDoel] = useState<PaneelNr | null>(null), [kant, zetKant] = useState<Kant>(null), [gelopen, zetGelopen] = useState(false);
   const actief = !!sessieId;
 
   useEffect(() => {
-    let z: Zaal;
-    try { z = new Zaal(doek.current!, { opDoel: zetDoel, opKies: (nr) => kiesRef.current(nr), opKant: zetKant, opLoop: () => zetGelopen(true) }); } catch { zetStaat("fout"); return; }
+    let z: Zaal; const mis = () => { zetStaat("fout"); opFout(); };
+    try { z = new Zaal(doek.current!, laag.current!, houders, { opDoel: zetDoel, opKies: (nr) => kiesRef.current(nr), opKant: zetKant, opLoop: () => zetGelopen(true) }); } catch { mis(); return; }
     zaal.current = z; if (ONTWIKKEL) (window as { __zaal?: Zaal }).__zaal = z;
-    z.laad().then(() => zetStaat("klaar"), (e) => { console.warn(e); zetStaat("fout"); });
+    z.laad().then(() => zetStaat("klaar"), (e) => { console.warn(e); mis(); });
     return () => { zaal.current = null; z.stop(); };
-  }, []);
+  }, [houders]);
   // Plek onthouden, zodat een refresh je niet terugzet.
   useEffect(() => {
     const z = zaal.current; if (!z) return;
@@ -37,8 +37,9 @@ export function Kamer({ sessieId, opgelost, pauze, verborgen, zoom, wijs, kies }
 
   const status = doel && statusVanPaneel(doel, opgelost), p = doel && PANELEN[doel - 1], nu = opgelost < 6 ? PANELEN[opgelost] : null;
   return (
-    <div className={`kamer ${staat === "fout" ? "kamer--fout" : ""}`} hidden={verborgen}>
+    <div className="kamer" hidden={verborgen}>
       <canvas ref={doek} className="kamer__doek" role="img" aria-label="Ronde controlekamer met zes panelen om je heen. Alle panelen zijn ook te openen via de lijstweergave." />
+      <div ref={laag} className="kamer__panelen" />
       {staat === "laden" && <p className="kamer__melding" role="status">De controlekamer wordt opgestart…</p>}
       {staat === "fout" && actief && !zoom && <p className="kamer__melding" role="alert">De 3D-kamer kan hier niet worden getoond. Open de panelen via de lijstweergave.</p>}
       {staat === "klaar" && actief && !zoom && <>
@@ -54,7 +55,7 @@ export function Kamer({ sessieId, opgelost, pauze, verborgen, zoom, wijs, kies }
   );
 }
 
-const Pijl = () => <svg viewBox="0 0 8 8" shapeRendering="crispEdges" aria-hidden="true"><path d="M4 0h1v8H4zM3 1h1v6H3zM2 2h1v4H2zM1 3h1v2H1zM5 3h3v2H5z" fill="currentColor" /></svg>;
+const Pijl = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3 2 12l9 9v-6h11V9H11z" fill="currentColor" /></svg>;
 
 function Stick({ zet }: { zet: (x: number, y: number) => void }) {
   const [p, zetP] = useState<{ x: number; y: number } | null>(null);

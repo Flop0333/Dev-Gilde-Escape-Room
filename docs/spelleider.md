@@ -30,10 +30,10 @@ Het spel noemt de kennisbank bewust nergens tot het eindscherm. Ploegen mogen ze
 
 ## De kamer
 
-De speler staat midden in een kleine ronde kamer. De panelen 01 tot en met 06 staan met de klok mee om je heen, dus draaien is genoeg.
+De speler staat midden in een ronde kamer. De panelen 01 tot en met 06 staan met de klok mee om je heen, dus draaien is genoeg. Opdracht, gegevens, knoppen, uitslag en hints van een puzzel staan allemaal op de console zelf.
 
 - **Laptop:** sleep om rond te kijken of gebruik de pijltjes links en rechts. Klik op een paneel om in te zoomen, of druk op E. Met W, A, S en D loop je een paar passen. Esc zoomt weer uit.
-- **Telefoon of tablet:** sleep om rond te kijken en tik op een paneel. Met de knop linksonder loop je.
+- **Telefoon of tablet:** sleep om rond te kijken en tik op een paneel. Met de knop linksonder loop je. Een geopend paneel vult daar het scherm en is te scrollen.
 - **Welk paneel is aan de beurt:** het paneel met het amberkleurige bord, de bewegende pijlen en het licht erop. Is het uit beeld, dan verschijnt aan de rand een knop die je ernaartoe draait.
 - **Zonder kamer:** *Lijstweergave* opent dezelfde panelen vanuit een lijst. Handig bij bewegingsgevoeligheid of een trage laptop.
 - Kleuren van de borden: amber is beschikbaar, groen is opgelost, grijs is geblokkeerd.
@@ -54,7 +54,7 @@ Hoofdletters en spaties rond ingetypte antwoorden maken niet uit.
 
 ## Hintknop
 
-De panelen geven weinig weg en een afkeuring zegt bewust niet wat er fout is. Vijf minuten nadat een ploeg een paneel voor het eerst opent, komt de knop *Hint* vrij. Per paneel zijn er twee hints, die de ploeg één voor één opent. Stap 2 van paneel 06 heeft één eigen hint. De hints noemen de kennisbank en de antwoorden niet. Hints kosten geen tijd.
+De panelen geven weinig weg en een afkeuring zegt bewust niet wat er fout is. Vijf minuten nadat een ploeg een paneel voor het eerst opent, komt de knop *Hint* vrij. Per paneel zijn er twee hints. Ze verschijnen één voor één in het meldingenvenster onder op het paneel. Stap 2 van paneel 06 heeft één eigen hint. De hints noemen de kennisbank en de antwoorden niet. Hints kosten geen tijd.
 
 ## Als een ploeg vastloopt
 
@@ -67,7 +67,7 @@ De panelen geven weinig weg en een afkeuring zegt bewust niet wat er fout is. Vi
 
 ## Afsluiting
 
-Na paneel 06 stopt de klok en verschijnt *Controlekamer stabiel*. Iedere ploeg voegt één echte tip, tool of workflow toe aan de kennisbank: wanneer gebruik je het, wat levert het op, en een voorbeeld of link. Dit telt niet mee voor de eindtijd. Laat een paar ploegen hun tip hardop delen.
+Na paneel 06 stopt de klok en verschijnt *Controlekamer stabiel* op paneel 06, met de eindtijd en de laatste opdracht. Iedere ploeg voegt één echte tip, tool of workflow toe aan de kennisbank: wanneer gebruik je het, wat levert het op, en een voorbeeld of link. Dit telt niet mee voor de eindtijd. Laat een paar ploegen hun tip hardop delen.
 
 ## Sessies en reset
 

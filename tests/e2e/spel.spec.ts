@@ -3,18 +3,19 @@ import { expect, test, type Page } from "@playwright/test";
 /** De puzzels openen we via de gelijkwaardige lijst; het lopen heeft een eigen test. */
 const kamer = (p: Page, nr: number) => p.locator(".lijst button").nth(nr - 1);
 const dialoog = (p: Page) => p.getByRole("dialog");
-const paneel = (p: Page) => p.locator(".console");
-const ingeschoven = (p: Page) => paneel(p).evaluate((d) => Promise.all(d.getAnimations({ subtree: true }).filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished)).then(() => undefined));
-const toets = (p: Page) => paneel(p).locator(".knop--test").click();
-const uitslag = (p: Page) => paneel(p).locator(".uitslag");
-const terug = (p: Page) => paneel(p).getByRole("button", { name: /Door naar paneel|Naar het eindscherm/ }).click();
+const paneel = (p: Page) => p.locator('.host[data-open="true"]');
+const toets = (p: Page) => paneel(p).locator(".hendel--test").click();
+const uitslag = (p: Page) => paneel(p).locator(".melding");
+const terug = (p: Page) => paneel(p).getByRole("button", { name: /Door naar paneel/ }).click();
 const start = async (p: Page) => { await p.goto("/"); await p.getByRole("button", { name: "Start", exact: true }).click(); await p.getByRole("button", { name: "Lijstweergave" }).click(); };
 const optie = (p: Page, naam: string) => paneel(p).locator(".opties label").filter({ hasText: naam });
 
+const groep = (p: Page, groep: string, naam: string) => paneel(p).getByRole("group", { name: groep, exact: true }).locator("label").filter({ hasText: naam }).click();
+
 async function los1(p: Page) { await kamer(p, 1).click(); await optie(p, "CLOSED").click(); await optie(p, "DISTINCT").click(); await toets(p); await terug(p); }
 async function los2(p: Page) { await kamer(p, 2).click(); await p.getByLabel("Contractprofiel").fill("legacy_v1 "); await p.getByLabel("Statusveld").fill("alarm_state"); await toets(p); await terug(p); }
-async function los3(p: Page) { await kamer(p, 3).click(); await p.getByLabel("Bron", { exact: true }).selectOption("POMP-2"); await p.getByLabel("Bestemming", { exact: true }).selectOption("CONSOLE-03"); await p.getByLabel("Poort").fill("8443"); await toets(p); await terug(p); }
-async function los4(p: Page) { await kamer(p, 4).click(); await p.getByLabel("Falende controle").selectOption("Coverage on New Code"); await optie(p, "Boven").click(); await toets(p); await terug(p); }
+async function los3(p: Page) { await kamer(p, 3).click(); await groep(p, "Bron", "POMP-2"); await groep(p, "Bestemming", "CONSOLE-03"); await p.getByLabel("Poort").fill("8443"); await toets(p); await terug(p); }
+async function los4(p: Page) { await kamer(p, 4).click(); await groep(p, "Falende controle", "Coverage on New Code"); await optie(p, "Boven").click(); await toets(p); await terug(p); }
 async function los5(p: Page) { await kamer(p, 5).click(); await optie(p, "#22").click(); await p.getByLabel("Juiste waarde").fill("46"); await toets(p); await terug(p); }
 
 test("volledige ronde met valstrikken, vergrendeling en eindscherm", async ({ page: p }) => {
@@ -43,12 +44,12 @@ test("volledige ronde met valstrikken, vergrendeling en eindscherm", async ({ pa
   await p.getByLabel("Statusveld").fill("alarm_state"); await toets(p); await terug(p);
 
   // 03: omgekeerde richting
-  await kamer(p, 3).click(); await p.getByLabel("Bron", { exact: true }).selectOption("CONSOLE-03"); await p.getByLabel("Bestemming", { exact: true }).selectOption("POMP-2"); await p.getByLabel("Poort").fill("8443"); await toets(p);
-  await expect(uitslag(p)).toContainText("De bedoelde pomp blijft onbereikbaar"); await paneel(p).getByRole("button", { name: /Stap terug/ }).click();
+  await kamer(p, 3).click(); await groep(p, "Bron", "CONSOLE-03"); await groep(p, "Bestemming", "POMP-2"); await p.getByLabel("Poort").fill("8443"); await toets(p);
+  await expect(uitslag(p)).toContainText("De bedoelde pomp blijft onbereikbaar"); await p.getByRole("button", { name: /Stap terug/ }).click();
   await los3(p); await expect(p.getByTestId("ticker")).toContainText("Noodpatch wacht op vrijgave");
 
   // 04: dubbele test
-  await kamer(p, 4).click(); await p.getByLabel("Falende controle").selectOption("Coverage on New Code"); await optie(p, "Gelijk").click(); await toets(p);
+  await kamer(p, 4).click(); await groep(p, "Falende controle", "Coverage on New Code"); await optie(p, "Gelijk").click(); await toets(p);
   await expect(uitslag(p)).toContainText("quality gate blijft rood"); await optie(p, "Boven").click(); await toets(p); await terug(p);
 
   // 05: oude response
@@ -60,13 +61,13 @@ test("volledige ronde met valstrikken, vergrendeling en eindscherm", async ({ pa
 
   // 06: Bart pas na stap 1
   await kamer(p, 6).click(); await expect(p.getByText(/Bart/)).toHaveCount(0); await expect(p.locator("#code")).toBeDisabled();
-  await p.getByLabel("Togglenaam").fill("emergency-display"); await p.getByLabel("Doelgroep").selectOption("Iedereen"); await toets(p);
+  await p.getByLabel("Togglenaam").fill("emergency-display"); await groep(p, "Doelgroep", "Iedereen"); await toets(p);
   await expect(uitslag(p)).toContainText("noodweergave blijft donker"); await expect(p.getByText(/Bart/)).toHaveCount(0);
-  await p.getByLabel("Doelgroep").selectOption("Operators"); await toets(p);
+  await groep(p, "Doelgroep", "Operators"); await toets(p);
   await expect(p.getByTestId("dienstkaart")).toContainText("Bart Bakker"); await expect(p.locator("#code")).toBeFocused();
   await p.locator("#code").fill("TURBINE-37"); await toets(p); await expect(uitslag(p)).toContainText("niet geaccepteerd");
   await expect(p.getByTestId("voortgang")).toHaveText("5 van 6 panelen opgelost");
-  await p.locator("#code").fill("turbine-73"); await toets(p); await terug(p);
+  await p.locator("#code").fill("turbine-73"); await toets(p); await expect(dialoog(p)).toHaveCount(0);
 
   await expect(p.getByRole("heading", { name: "Controlekamer stabiel" })).toBeVisible();
   const eindtijd = await p.getByTestId("eindtijd").textContent();
@@ -125,7 +126,7 @@ test("ontbrekende en ingestelde bijdragelink", async ({ page: p }) => {
 });
 
 test("ronddraaien, wegwijzer volgen, inzoomen en doorgaan in de kamer", async ({ page: p }) => {
-  test.setTimeout(90_000); await p.setViewportSize({ width: 900, height: 600 }); await p.emulateMedia({ reducedMotion: "reduce" });
+  test.setTimeout(90_000); await p.setViewportSize({ width: 1100, height: 640 }); await p.emulateMedia({ reducedMotion: "reduce" });
   await p.goto("/"); await p.getByRole("button", { name: "Start", exact: true }).click();
   const open = (nr: string) => p.getByRole("button", { name: new RegExp(`Open paneel ${nr}`) }), wijzer = p.locator(".wijzer");
   await expect(open("01")).toBeVisible({ timeout: 40_000 }); await expect(wijzer).toHaveCount(0);   // je begint voor paneel 01
@@ -133,22 +134,23 @@ test("ronddraaien, wegwijzer volgen, inzoomen en doorgaan in de kamer", async ({
   await p.keyboard.down("ArrowRight"); await expect(wijzer).toContainText("Paneel 01", { timeout: 20_000 }); await p.keyboard.up("ArrowRight");
   await wijzer.click(); await expect(open("01")).toBeVisible({ timeout: 20_000 }); await expect(wijzer).toHaveCount(0);
   await p.keyboard.down("KeyW"); await p.waitForTimeout(3000); await p.keyboard.up("KeyW"); await p.waitForTimeout(900);
-  const q = await plek(); expect(Math.hypot(q.x, q.z)).toBeGreaterThan(.3); expect(Math.hypot(q.x, q.z)).toBeLessThan(1.43);   // je loopt niet door de lessenaars
+  const q = await plek(); expect(Math.hypot(q.x, q.z)).toBeGreaterThan(.3); expect(Math.hypot(q.x, q.z)).toBeLessThan(2.21);   // je loopt niet door de lessenaars
   await p.keyboard.press("e"); await expect(paneel(p).getByRole("heading", { level: 2 })).toContainText("De alarmteller slaat op hol"); await expect(dialoog(p)).toHaveCount(0); await expect(p.locator(".kamer__doek")).toBeVisible();
+  await expect(p.locator(".kamer__panelen .host[data-open=true]")).toHaveCount(1);   // het vlak zit op de 3D-console
   await optie(p, "CLOSED").click(); await optie(p, "DISTINCT").click(); await toets(p); await paneel(p).getByRole("button", { name: "Door naar paneel 02" }).click();
   await expect(open("02")).toBeVisible({ timeout: 20_000 });
   // klikken op een paneel zoomt ook in
-  await p.locator(".kamer__doek").click({ position: { x: 450, y: 200 } }); await expect(paneel(p).getByRole("heading", { level: 2 })).toContainText("De oude console");
+  await p.locator(".kamer__doek").click({ position: { x: 550, y: 200 } }); await expect(paneel(p).getByRole("heading", { level: 2 })).toContainText("De oude console");
 });
 
 test("hintknop komt vijf minuten na openen vrij en overleeft een refresh", async ({ page: p }) => {
   await p.clock.install(); await start(p); await kamer(p, 1).click();
-  const hint = paneel(p).getByRole("button", { name: /^Hint/ }), kaart = paneel(p).locator(".hint__kaart");
-  await expect(hint).toHaveAttribute("aria-disabled", "true"); await expect(hint).toContainText(/0[45]:\d\d/); await ingeschoven(p); await hint.click({ force: true }); await expect(kaart).toBeHidden();
+  const hint = paneel(p).locator(".hintknop");
+  await expect(hint).toHaveAttribute("aria-disabled", "true"); await expect(hint).toContainText(/0[45]:\d\d/); await hint.click({ force: true }); await expect(uitslag(p)).toBeEmpty();
   await p.clock.fastForward("04:00"); await expect(hint).toHaveAttribute("aria-disabled", "true");
   await p.reload(); await p.getByRole("button", { name: "Lijstweergave" }).click(); await kamer(p, 1).click(); await expect(hint).toContainText(/00:\d\d|01:00/);
   await p.clock.fastForward("01:05"); await expect(hint).toHaveAttribute("aria-disabled", "false"); await hint.click();
-  await expect(kaart.locator("p")).toHaveCount(1); await kaart.getByRole("button", { name: "Nog een hint" }).click(); await expect(kaart.locator("p")).toHaveCount(2);
+  await expect(uitslag(p)).toContainText("Hint 1"); await hint.click(); await expect(uitslag(p)).toContainText("Hint 2"); await expect(dialoog(p)).toHaveCount(0);
 });
 
 for (const [naam, width, height] of [["laptop", 1366, 768], ["tablet", 820, 1100], ["telefoon", 375, 720]] as const) {
@@ -158,12 +160,22 @@ for (const [naam, width, height] of [["laptop", 1366, 768], ["tablet", 820, 1100
     expect(await breed()).toBeLessThanOrEqual(0);
     await los1(p); await los2(p);
     await kamer(p, 3).click(); await toets(p); await expect(uitslag(p)).toContainText("Vul bron");
-    await ingeschoven(p);
     expect(await paneel(p).evaluate((d) => d.scrollWidth - d.clientWidth)).toBeLessThanOrEqual(0); expect(await breed()).toBeLessThanOrEqual(0);
     await p.keyboard.press("Escape"); await los3(p); await los4(p); await los5(p);
     await expect(p.getByTestId("voortgang")).toHaveText("5 van 6 panelen opgelost");
   });
 }
+
+test("elk paneel past volledig op de console, zonder afsnijden of overlap", async ({ page: p }) => {
+  test.setTimeout(90_000); await p.setViewportSize({ width: 1280, height: 660 }); await p.emulateMedia({ reducedMotion: "reduce" });
+  await p.goto("/"); await p.getByRole("button", { name: "Start", exact: true }).click(); await expect(p.getByRole("button", { name: /Open paneel 01/ })).toBeVisible({ timeout: 40_000 });
+  await p.getByRole("button", { name: "Lijstweergave" }).click(); await los1(p); await los2(p); await los3(p); await los4(p); await los5(p);
+  await kamer(p, 6).click(); await p.getByRole("button", { name: "Lijstweergave" }).click();
+  // De verborgen vlakken hebben dezelfde maat, dus alle zes zijn in één keer te meten.
+  const over = await p.locator(".plaat").evaluateAll((l) => l.map((e) => { const v = e.querySelector(".plaat__voet") as HTMLElement | null, k = [...e.querySelectorAll<HTMLElement>(".plaat__meting, .plaat__velden")];
+    const onder = (x: HTMLElement) => Math.max(0, ...[...x.children].filter((c) => !c.classList.contains("onzichtbaar")).map((c) => (c as HTMLElement).offsetTop + (c as HTMLElement).offsetHeight)); return Math.max(e.scrollHeight - e.clientHeight, ...k.map((x) => onder(x) - (v?.offsetTop ?? 9999))); }));
+  expect(over).toHaveLength(6); for (const o of over) expect(o).toBeLessThanOrEqual(0);
+});
 
 test("rustige variant heeft geen lopende animaties", async ({ page: p }) => {
   await p.emulateMedia({ reducedMotion: "reduce" }); await start(p); await los1(p);
