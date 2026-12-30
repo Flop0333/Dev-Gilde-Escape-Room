@@ -30,7 +30,7 @@ Het spel noemt de kennisbank bewust nergens tot het eindscherm. Ploegen mogen ze
 
 ## Inklokken
 
-Bij de start pakt elke ploeg een kaart uit het rek en klokt in. Er zijn tien ploegen: De Kernsplijters, Halfwaardetijd, Kritieke Massa, Kernel Paniek, De Koude Herstart, Team Tsjerenkov, De Regelstaven, Nul Becquerel, Stack Overstroom en De Geigertikkers. Laptops weten niet van elkaar welke kaart al weg is, dus spreek de verdeling af. Daarna typt een telex in ongeveer 20 seconden de introductie; die is niet over te slaan. Pas als het hele bericht er staat, schuift een luik open en komt de knop *Neem de dienst over* omhoog, tussen twee vonkende spoelen en met een oog dat de muis volgt. Daarna volgt een binnenkomst van ruim 9 seconden, waarin Rode Ruis alle zes consoles overneemt. De letters die daarbij oplichten vormen samen het Russische woord voor hallo; het is geen aanwijzing. De ploeg kan dan nog niets doen. De klok begint pas te lopen als de kamer weer licht is en de ploeg voor paneel 01 staat. Een ploeg die al bezig was, kan haar dienst hervatten via dezelfde kaart.
+Bij de start pakt elke ploeg een kaart uit het rek en klokt in. Er zijn tien ploegen: De Kernsplijters, Halfwaardetijd, Kritieke Massa, Kernel Paniek, De Koude Herstart, Team Tsjerenkov, De Regelstaven, Nul Becquerel, Stack Overstroom en De Geigertikkers. Laptops weten niet van elkaar welke kaart al weg is, dus spreek de verdeling af. Daarna typt een telex in ongeveer 20 seconden de introductie; die is niet over te slaan. Pas als het hele bericht er staat, schuift een luik open en komt de knop *Neem de dienst over* omhoog, tussen twee vonkende spoelen en met een gloeiend reactorkerntje achter glas. Daarna volgt een binnenkomst van ruim 9 seconden, waarin Rode Ruis alle zes consoles overneemt. De schermen raken daarbij besmet met Russische tekens; dat is sfeer en geen aanwijzing. De ploeg kan dan nog niets doen. De klok begint pas te lopen als de kamer weer licht is en de ploeg voor paneel 01 staat. Een ploeg die al bezig was, kan haar dienst hervatten via dezelfde kaart.
 
 ## Sfeer per paneel
 
@@ -38,8 +38,8 @@ Bij de start pakt elke ploeg een kaart uit het rek en klokt in. Er zijn tien plo
 |---|---|
 | 0 | Normaal |
 | 1 | Stroomuitval: alleen paneel 02 is verlicht, met af en toe een vonkenboog |
-| 2 | Rood alarm |
-| 3 | Overstroming: leidingen barsten en het water stijgt |
+| 2 | Overstroming: leidingen barsten en het water stijgt |
+| 3 | Rood alarm |
 | 4 | Brand |
 | 5 | Overname: Russische tekens stromen over de muren |
 | 6 | Weer normaal |

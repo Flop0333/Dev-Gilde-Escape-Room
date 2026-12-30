@@ -34,8 +34,8 @@ export const TICKER = [
 export const ONDERSCHEPT = [
   "Привет. Zes systemen zijn van ons.",
   "Eén teller terug. Dan gaat het licht uit.",
-  "Jullie zien weer iets? Wij zien rood.",
-  "Die verbinding was dicht. Nu gaan de kranen open.",
+  "Jullie zien weer iets? Dan gaan nu de kranen open.",
+  "Die verbinding was dicht. Nu zien wij rood.",
   "Wie heeft die patch doorgelaten? Dan maar vuur.",
   "Deze kamer is nu van ons. Dat scherm blijft donker.",
   "Verbinding verbroken.",

@@ -6,11 +6,10 @@ import { SFEREN, type Sfeer } from "./sfeer";
 
 /**
  * De binnenkomst. Je begint bij de reactor. Rode Ruis schiet er als een rode komeet van codetekens uit, dwars door het raam,
- * en slaat console na console over: op elk rolluik brandt één letter, samen ПРИВЕТ, "hallo". Dan valt alles uit,
+ * en slaat console na console over: elk scherm raakt besmet met Russische tekens. Dan valt alles uit,
  * springen de lampen weer aan en land je voor paneel 01. Alles hangt alleen af van de tijd t in seconden.
  */
 export const INTRO = { eind: 9.3, eerste: 1.7, stap: .84, donker: 6.95, licht: 7.4 };
-export const GROET = "ПРИВЕТ";
 export const inslag = (i: number) => INTRO.eerste + i * INTRO.stap;
 
 const rad = Math.PI / 180, klem = (v: number) => Math.max(0, Math.min(1, v)), glad = (v: number) => { const q = klem(v); return q * q * (3 - 2 * q); }, uitloop = (v: number) => 1 - (1 - klem(v)) ** 3;
@@ -39,7 +38,7 @@ const HARTSLAG = (t: number) => .8 + .2 * Math.sin(t * 9);
 /** Hoe fel de lampen branden: eerst uit, dan twee keer haperen en aan. */
 export const lampen = (t: number) => (t < INTRO.licht ? 0 : t < INTRO.licht + .1 ? .55 : t < INTRO.licht + .24 ? .08 : t < INTRO.licht + .36 ? .8 : t < INTRO.licht + .44 ? .3 : 1);
 /** Gewichten van de sferen: stroomuitval, met elke inslag meer alarm, en tot slot de gewone kamer. */
-export function gewichten(t: number) { const w = SFEREN.map(() => 0); if (t >= INTRO.licht) { w[0] = 1; return w; } const n = t < INTRO.donker ? klem((t - INTRO.eerste) / (INTRO.stap * 5)) * .55 : 0; w[1] = 1 - n; w[2] = n; return w; }
+export function gewichten(t: number) { const w = SFEREN.map(() => 0); if (t >= INTRO.licht) { w[0] = 1; return w; } const n = t < INTRO.donker ? klem((t - INTRO.eerste) / (INTRO.stap * 5)) * .55 : 0; w[1] = 1 - n; w[3] = n; return w; }
 export function kleur(m: Sfeer, t: number) {
   m.bliksem = 0; const s = lampen(t);
   if (t >= INTRO.licht) { m.tl = m.tl.map((v) => v * s) as Sfeer["tl"]; m.amb = m.amb.map((v) => v * (.2 + .8 * s)) as Sfeer["amb"]; m.stroom *= s; m.hemelKracht *= s; m.weerschijn *= s; return; }

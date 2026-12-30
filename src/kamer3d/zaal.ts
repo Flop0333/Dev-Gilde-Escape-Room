@@ -4,7 +4,8 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { PANELEN, STATUS_TEKST, statusVanPaneel, type PaneelNr } from "../spel/panelen";
 import { Bediening, PB, PLAAT_PX, PMID, PY, PZ0, PZ1 } from "./bediening";
 import { KAMER, laadKamer } from "./laad";
-import { camera, gewichten, GROET, inslag, INTRO, isRaak, kleur, lampen, maakKomeet, vlakLicht } from "./intro";
+import { maakInfectie } from "./infectie";
+import { camera, gewichten, inslag, INTRO, isRaak, kleur, lampen, maakKomeet, vlakLicht } from "./intro";
 import { gedeeld, maakMateriaal } from "./materiaal";
 import { maakReactor } from "./reactor";
 import { FEEST, maakEffecten, maakFeest, meng, SFEREN, VLOERVUUR } from "./sfeer";
@@ -30,7 +31,7 @@ export class Zaal {
   private id = 0; private vorige = 0; private t = 0; private loop = 0; private klaar = false; private weg = false; private dicht = 0; private zoomNr: PaneelNr = 1;
   private rust = matchMedia("(prefers-reduced-motion: reduce)"); private af = new AbortController(); private ro: ResizeObserver;
   private reactor!: ReturnType<typeof maakReactor>; private hemel = new THREE.HemisphereLight(0xffffff, 0x556058, 1); private lampen = new THREE.SpotLight(0xfff2dc, 30, 7, .62, .55, 1.6); private lampNr = 0; private wakker = 0; private ver = 1.7; private scherpte = Math.min(devicePixelRatio, 1.5); private tel = 0; private meting = 0;
-  private gewicht = SFEREN.map(() => 0); private sfeer = -1; private sinds = 9; private fx!: ReturnType<typeof maakEffecten>; private feestje!: ReturnType<typeof maakFeest>; private komeet!: ReturnType<typeof maakKomeet>; private introT = 99; private letters: HTMLElement[] = []; private feestNr: PaneelNr | null = null; private feestT = 9; private rustig = 0;
+  private gewicht = SFEREN.map(() => 0); private sfeer = -1; private sinds = 9; private fx!: ReturnType<typeof maakEffecten>; private feestje!: ReturnType<typeof maakFeest>; private komeet!: ReturnType<typeof maakKomeet>; private introT = 99; private besmet: ReturnType<typeof maakInfectie>[] = []; private feestNr: PaneelNr | null = null; private feestT = 9; private rustig = 0;
   private borden: (() => void)[] = []; private bordlicht: THREE.MeshBasicMaterial[] = []; private ray = new THREE.Raycaster();
 
   constructor(private el: HTMLCanvasElement, laag: HTMLElement, private houders: Record<PaneelNr, HTMLElement>, private hosts: Record<PaneelNr, HTMLElement>, private o: ZaalOpties) {
@@ -81,11 +82,12 @@ export class Zaal {
   feest(nr: PaneelNr) { if (!this.klaar) return; this.feestNr = nr; this.feestT = 0; const k = this.kasten[nr - 1], v = k.b.hendelPlek(); k.g.localToWorld(v); this.feestje.p.position.copy(v); this.feestje.p.rotation.y = k.g.rotation.y; this.toetsen.clear(); }
   /** Speelt de binnenkomst, zodra de kamer geladen is. Daarna meldt `opRust` dat de speler aan de beurt is. */
   intro() {
-    this.introT = 0; this.toetsen.clear(); this.letters.forEach((e) => e.remove());
-    this.letters = PANELEN.map(({ nr }, i) => { const e = document.createElement("b"); e.className = "gijzel"; e.ariaHidden = "true"; e.textContent = GROET[i]; this.houders[nr].append(e); return e; });
+    this.introT = 0; this.toetsen.clear(); this.schoon();
+    this.besmet = PANELEN.map(({ nr }) => { const b = maakInfectie(nr); this.houders[nr].append(b.el); return b; });
   }
+  private schoon() { this.besmet.forEach((b) => b.el.remove()); this.besmet = []; }
   /** Breekt de binnenkomst af; de lampen komen dan rustig op. */
-  stopIntro() { if (this.introT >= INTRO.eind) return; this.introT = 99; this.letters.forEach((e) => e.remove()); this.letters = []; this.kasten.forEach((q) => q.b.rammel(9)); this.naarStart(); }
+  stopIntro() { if (this.introT >= INTRO.eind) return; this.introT = 99; this.schoon(); this.kasten.forEach((q) => q.b.rammel(9)); this.naarStart(); }
   naarStart() { Object.assign(this.plek, START); }
   /** Draait de speler rustig naar een paneel. */
   draaiNaar(nr: PaneelNr) { const p = this.plek, q = KAMER.panelen[nr]; this.draai = Math.atan2(-(q.x - p.x), -(-q.y - p.z)); this.o.opLoop(); }
@@ -135,7 +137,7 @@ export class Zaal {
     const stil = this.rust.matches; if (!stil) this.t += dt;
     if (this.actief && !this.pauze && !this.zoom) this.stap(dt);
     // de binnenkomst volgt de echte klok, zodat hij ook op een trage computer niet langer duurt
-    if (this.introT < INTRO.eind) { this.introT = stil ? 99 : this.introT + Math.min(.4, echt); if (this.introT >= INTRO.eind) { this.naarStart(); this.letters.forEach((e) => e.remove()); this.letters = []; } }
+    if (this.introT < INTRO.eind) { this.introT = stil ? 99 : this.introT + Math.min(.4, echt); if (this.introT >= INTRO.eind) { this.naarStart(); this.schoon(); } }
     this.teken(dt, stil);
   };
 
@@ -184,7 +186,7 @@ export class Zaal {
     this.hemel.color.setRGB(...m.hemel).lerp(new THREE.Color(.92, 1, .95), e * .6); this.hemel.intensity = m.hemelKracht + (Math.max(.55, m.hemelKracht) - m.hemelKracht) * e + this.fx.flits.kracht * .5; this.s.environmentIntensity = m.weerschijn + (Math.max(.3, m.weerschijn) - m.weerschijn) * e; this.lampen.color.setRGB(...m.werkKleur).lerp(new THREE.Color(1, .95, .86), e * .6); this.lampen.intensity = m.werk + (17 - m.werk) * e;
     for (const q of this.kasten) { const f = q.nr === Math.min(6, this.sfeer + 1) || q.nr === this.zoom ? 1 : q.nr === this.zoomNr ? m.schim + (1 - m.schim) * e : zes && ft < begin + 3.2 ? (q.nr === 6 ? 1 : Math.max(.12, Math.min(1, (draaid - Math.abs(hoek(richting(q.nr) - richting(6)) * DR < 0 ? hoek(richting(q.nr) - richting(6)) * DR + Math.PI * 2 : hoek(richting(q.nr) - richting(6)) * DR) + .35) * 5))) : m.schim; this.bordlicht[q.nr - 1].color.setScalar(f); const o = f.toFixed(2), st = this.houders[q.nr].style; if (st.opacity !== o) st.opacity = o; }
     if (film) { const s = lampen(it), aan = raakNr && isRaak(it, raakNr - 1); if (it < INTRO.licht) { this.lampen.color.setRGB(1, .22, .14); this.lampen.intensity = aan ? 12 + 26 * Math.exp(-(it - inslag(raakNr! - 1)) * 7) : 0; } else this.lampen.intensity *= s;
-      PANELEN.forEach(({ nr }, i) => { const f = vlakLicht(it, i), r = isRaak(it, i); this.houders[nr].style.opacity = f.toFixed(2); this.letters[i]?.toggleAttribute("data-raak", r); this.bordlicht[i].color.setRGB(r ? f * 1.5 : f, r ? f * .55 : f, r ? f * .45 : f); this.kasten[i].b.rammel(r ? it - inslag(i) : 9); }); }
+      PANELEN.forEach(({ nr }, i) => { const f = vlakLicht(it, i), r = isRaak(it, i); this.houders[nr].style.opacity = f.toFixed(2); const b = this.besmet[i]; if (b) { b.el.toggleAttribute("data-raak", r); if (r && it - inslag(i) < 1.9) b.teken(it - inslag(i)); } this.bordlicht[i].color.setRGB(r ? f * 1.5 : f, r ? f * .55 : f, r ? f * .45 : f); this.kasten[i].b.rammel(r ? it - inslag(i) : 9); }); }
     // succesanimatie: golf door de knoppen, groen licht en vonken
     const duur = FEEST.eind + (this.feestNr === 6 ? FEEST.rondje : 0), klap = FEEST.klap + (this.feestNr === 6 ? FEEST.rondje : 0), fk = this.feestNr && ft < duur && !stil ? this.kasten[this.feestNr - 1] : null, L = this.feestje.licht, na = ft - FEEST.vonk; this.feestje.zet(fk ? na : 9);
     if (fk) {
@@ -206,5 +208,5 @@ export class Zaal {
     const f = Math.tan(20 * rad) * 2; this.ver = Math.max((PZ1 - PZ0) * 1.05 / f, PB * 1.03 / (f * this.cam.aspect)); this.wakker = 1; for (const q of this.kasten) q.b.hermeet();
     if (this.klaar) { this.cam.updateProjectionMatrix(); this.r.render(this.s, this.cam); this.css.render(this.s, this.cam); } }   // een nieuwe maat wist het beeld, dus meteen opnieuw tekenen
 
-  stop() { this.weg = true; this.letters.forEach((e) => e.remove()); cancelAnimationFrame(this.id); this.af.abort(); this.ro.disconnect(); for (const q of this.kasten) q.b.stop(); this.s.traverse((o) => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); (o.material as THREE.Material).dispose(); } }); this.r.dispose(); }
+  stop() { this.weg = true; this.schoon(); cancelAnimationFrame(this.id); this.af.abort(); this.ro.disconnect(); for (const q of this.kasten) q.b.stop(); this.s.traverse((o) => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); (o.material as THREE.Material).dispose(); } }); this.r.dispose(); }
 }

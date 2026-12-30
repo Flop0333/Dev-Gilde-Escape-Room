@@ -18,10 +18,10 @@ export const SFEREN: Sfeer[] = [
   NORMAAL,
   // na 01: de stroom valt uit, alleen het volgende paneel brandt nog; af en toe slaat er een vonkenboog over
   { ...NORMAAL, tl: [0, 0, 0], amb: [.007, .010, .018], stroom: .03, ziek: 1, mist: [.002, .003, .007], dicht: .05, kern: [.008, .03, .10], bliksem: 1, hemel: [.35, .5, .9], hemelKracht: .05, weerschijn: .05, schim: .06, werk: 20 },
-  // na 02: groot alarm, de hele kamer is rood
-  { ...NORMAAL, tl: [.10, .008, .005], amb: [.17, .007, .005], alarm: 2.6, ziek: 1, mist: [.075, .003, .002], dicht: .09, kern: [1.1, .04, .02], onrust: 1, bundel: 1, hemel: [1, .12, .08], hemelKracht: .5, weerschijn: .2, schim: .75, werk: 11, werkKleur: [1, .6, .5] },
-  // na 03: de koelleidingen barsten en het water stijgt
+  // na 02: de koelleidingen barsten en het water stijgt
   { ...NORMAAL, tl: [.22, .50, .50], amb: [.018, .065, .075], stroom: .7, ziek: 1, mist: [.010, .055, .062], dicht: .06, kern: [.03, .55, .62], onrust: .5, water: 1, nevel: .8, nevelKleur: [.05, .13, .14], hemel: [.45, 1, 1], hemelKracht: .45, weerschijn: .3, werk: 13 },
+  // na 03: groot alarm, de hele kamer is rood
+  { ...NORMAAL, tl: [.10, .008, .005], amb: [.17, .007, .005], alarm: 2.6, ziek: 1, mist: [.075, .003, .002], dicht: .09, kern: [1.1, .04, .02], onrust: 1, bundel: 1, hemel: [1, .12, .08], hemelKracht: .5, weerschijn: .2, schim: .75, werk: 11, werkKleur: [1, .6, .5] },
   // na 04: de kamer staat in brand
   { ...NORMAAL, tl: [.06, .045, .03], amb: [.055, .02, .008], vuur: 1.9, ziek: 1, mist: [.065, .024, .007], dicht: .09, kern: [1.1, .32, .03], onrust: 1, nevel: 1, hemel: [1, .6, .35], hemelKracht: .5, weerschijn: .25, schim: .85, werk: 12, werkKleur: [1, .85, .65] },
   // na 05: Rode Ruis neemt de kamer over, codetekens stromen over de muren

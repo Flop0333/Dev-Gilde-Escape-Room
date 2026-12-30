@@ -224,7 +224,7 @@ test("binnenkomst: alle zes consoles in beeld, niets reageert en de klok begint 
   await p.goto("/"); await expect(p.locator(".kamer__melding")).toHaveCount(0, { timeout: 40_000 });
   await p.emulateMedia({ reducedMotion: "reduce" }); await p.getByRole("button", { name: /Kernel Paniek/ }).click(); await expect(p.locator(".dienstknop")).toBeVisible(); await p.emulateMedia({ reducedMotion: null });
   // onthoud welke letters oplichten, los van hoe snel de testcomputer tekent
-  await p.evaluate(() => { const w = window as unknown as { gezien: Set<string> }; w.gezien = new Set(); new MutationObserver((l) => l.forEach((m) => { const e = m.target as HTMLElement; if (e.matches(".gijzel[data-raak]")) w.gezien.add(e.textContent!); })).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["data-raak"] }); });
+  await p.evaluate(() => { const w = window as unknown as { gezien: Set<string> }; w.gezien = new Set(); new MutationObserver((l) => l.forEach((m) => { const e = m.target as HTMLElement; if (e.matches(".gijzel[data-raak]")) w.gezien.add(e.dataset.nr!); })).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["data-raak"] }); });
   await p.locator(".dienstknop").click(); await expect(p.locator(".app--intro")).toHaveCount(1); const t0 = Date.now();
   await expect(p.locator(".app")).toHaveAttribute("data-bezet", "true"); await expect(p.locator(".gijzel")).toHaveCount(6); await p.keyboard.press("e"); await p.keyboard.press("Escape"); await p.locator(".kamer__doek").click({ force: true, position: { x: 350, y: 150 } }); await expect(paneel(p)).toHaveCount(0);
   await expect(p.locator(".app--intro")).toHaveCount(0, { timeout: 40_000 }); expect(Date.now() - t0).toBeGreaterThan(8_000);
