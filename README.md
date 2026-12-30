@@ -1,6 +1,6 @@
 # Controlekamer 1977
 
-Nederlandstalige web-escape-room voor de lancering van de Developers Gilde-kennisbank. Ploegen staan in een brandende, ronde 3D-controlekamer, herstellen de zes panelen om hen heen en zoeken daarvoor kennis in SharePoint, bij elkaar en in de ruimte.
+Nederlandstalige web-escape-room voor de lancering van de Developers Gilde-kennisbank. Ploegen klokken in, staan in een ronde 3D-controlekamer die na elk paneel van sfeer verandert, herstellen de zes panelen om hen heen en zoeken daarvoor kennis in SharePoint, bij elkaar en in de ruimte.
 
 ## Starten
 
@@ -22,7 +22,7 @@ De browsertests gebruiken Playwright. Ontbreekt de browser, voer dan eenmalig `n
 
 ## Ontwikkelmodus
 
-Bij `npm run dev` en in de prototype-link heeft elke puzzel de knop *Vul juiste oplossing in*. Die vult alleen de velden; testen doe je zelf. *Wachttijd overslaan* geeft de hintknop direct vrij en heft ook de 20 seconden na een foute poging op. `npm run build` levert een versie zonder deze knoppen. Gebruik die voor de workshop.
+Bij `npm run dev` en in de prototype-link zit onder de prikklok een onderhoudssleutel: *Dev mode*. Alleen in die modus heeft elke puzzel de knop *Vul juiste oplossing in*. Die vult de velden; testen doe je zelf. *Wachttijd overslaan* geeft de hintknop direct vrij en heft de 20 seconden na een foute poging op. `npm run build` levert een versie zonder dev mode. Gebruik die voor de workshop. De sfeer per hersteld paneel staat in `src/kamer3d/sfeer.ts`, de ploegen in `src/spel/ploegen.ts` en de introductie in `src/telex.ts`.
 
 ## Bijdragelink instellen
 

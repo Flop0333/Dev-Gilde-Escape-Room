@@ -16,13 +16,17 @@ export interface Sessie {
   hints: Partial<Record<PaneelNr, number>>;
   /** Tot dit moment kan er na een foute poging niet opnieuw worden getest. */
   wachtTot: number;
+  /** Gekozen ploeg, zie ploegen.ts. */
+  ploeg?: string;
+  /** Dev mode: antwoorden invullen en wachttijden overslaan. */
+  dev?: boolean;
 }
 
 /** Wachttijd na een foute poging. */
 export const POGING_NA = 20_000;
 
-export function nieuweSessie(id: string, nu: number): Sessie {
-  return { versie: 1, id, start: nu, eind: null, opgelost: 0, dienstkaart: false, invoer: structuredClone(LEGE_INVOER), geopend: {}, hints: {}, wachtTot: 0 };
+export function nieuweSessie(id: string, nu: number, wie: Pick<Sessie, "ploeg" | "dev"> = {}): Sessie {
+  return { versie: 1, id, start: nu, eind: null, opgelost: 0, dienstkaart: false, invoer: structuredClone(LEGE_INVOER), geopend: {}, hints: {}, wachtTot: 0, ...wie };
 }
 
 /** Onthoudt wanneer een paneel voor het eerst is geopend. */

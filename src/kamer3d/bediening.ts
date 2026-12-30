@@ -215,6 +215,10 @@ export class Bediening {
     for (const [el, q] of this.dingen) if (!gezien.has(el)) { this.g.remove(q.d.g); this.dingen.delete(el); }
   }
   private stand(el: HTMLElement, live: boolean): Stand { const l = live ? el.closest("label, button") ?? el : el; return { aan: el.dataset.aan === "true", uit: !!el.closest("fieldset:disabled, :disabled, [aria-disabled=true]"), boven: live && l.matches(":hover"), druk: live && l.matches(":active") }; }
+  /** Plek van de testschakelaar op de console. */
+  hendelPlek() { const p = new THREE.Vector3(0, PMID, PY + .1); for (const [el, { d }] of this.dingen) if (el.dataset.k === "hefboom") p.set(d.g.position.x, d.g.position.y, PY + .12); return p; }
+  /** Golf vanuit de testschakelaar: elk onderdeel springt even op. */
+  golf(t: number) { const h = this.hendelPlek(); for (const [el, { d }] of this.dingen) { if (el.dataset.k === "hefboom") continue; const q = t * 2.2 - Math.hypot(d.g.position.x - h.x, d.g.position.y - h.y); d.g.position.z = q > 0 && q < .9 ? Math.sin(q / .9 * Math.PI) * .045 : 0; } }
   hermeet() { this.vuil = true; }
   /** Geeft terug of er iets beweegt, zodat schaduw en beeld alleen dan opnieuw worden getekend. */
   zet(dt: number, stil: boolean, live: boolean, ver: number): boolean {

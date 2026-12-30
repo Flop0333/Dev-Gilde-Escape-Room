@@ -33,10 +33,10 @@ export const TICKER = [
 /** Onderschepte berichten van de indringers. Bevatten bewust geen aanwijzingen. */
 export const ONDERSCHEPT = [
   "Привет. Zes systemen zijn van ons.",
-  "Eén teller terug. Geniet ervan.",
-  "Jullie lezen beter dan verwacht.",
-  "Die verbinding hadden wij dicht gezet.",
-  "Wie heeft die patch doorgelaten?",
-  "Nog één scherm. Dat blijft donker.",
+  "Eén teller terug. Dan gaat het licht uit.",
+  "Jullie zien weer iets? Wij zien rood.",
+  "Die verbinding was dicht. Nu gaan de kranen open.",
+  "Wie heeft die patch doorgelaten? Dan maar vuur.",
+  "Deze kamer is nu van ons. Dat scherm blijft donker.",
   "Verbinding verbroken.",
 ];

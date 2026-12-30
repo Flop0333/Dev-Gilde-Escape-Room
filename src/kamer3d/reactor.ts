@@ -4,7 +4,7 @@ import { KAMER } from "./laad";
 const [X0, X1] = KAMER.raam, CX = -(X0 + X1) / 2, WAND = Math.hypot(KAMER.panelen[1].x, KAMER.panelen[1].y) + .14, KZ = WAND + 7.4;
 const V = "varying vec3 p; varying vec3 n; varying vec2 v; void main(){ v = uv; vec4 q = vec4(position, 1.);\n#ifdef USE_INSTANCING\n q = instanceMatrix * q;\n#endif\n q = modelMatrix * q; p = q.xyz; n = mat3(modelMatrix) * normal; gl_Position = projectionMatrix * viewMatrix * q; }";
 
-/** De reactorhal achter het venster, het kernoverzicht erboven en de bundels van de zwaailichten. De gloed gaat van rood naar blauw naarmate er meer is hersteld. */
+/** De reactorhal achter het venster, het kernoverzicht erboven en de bundels van de zwaailichten. De sfeer van de kamer bepaalt kleur en onrust. */
 export function maakReactor(s: THREE.Scene) {
   const kern = { value: new THREE.Color() }, tijd = { value: 0 }, onrust = { value: 1 };
   const verf = (kl: number) => new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { kern, a: { value: new THREE.Color(kl) } }, vertexShader: V, fragmentShader: `varying vec3 p; varying vec3 n; uniform vec3 kern, a; void main(){ vec3 d = vec3(${CX.toFixed(2)}, clamp(p.y, .2, 2.6), ${KZ.toFixed(2)}) - p; float l = dot(d, d); vec3 N = normalize(n); if (dot(N, cameraPosition - p) < 0.) N = -N; float k = max(dot(N, normalize(d)), 0.) * 9. / (l + 1.6) + .035; gl_FragColor = vec4(a * (kern * k * 1.6 + .012), 1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}` });
@@ -37,11 +37,12 @@ export function maakReactor(s: THREE.Scene) {
   // draaiende bundels van de zwaailichten
   const bundels = KAMER.zwaai.map(([x, y], i) => { const d = new THREE.Group(); d.position.set(x * .93, 2.62, -y * .93); for (const q of [0, 1]) { const b = new THREE.Mesh(new THREE.ConeGeometry(.62, 3.2, 28, 1, true), gloei("uniform float kracht; void main(){ float f = abs(dot(normalize(n), normalize(cameraPosition - p))); gl_FragColor = vec4(vec3(1., .16, .05) * kracht * pow(v.y, 1.8) * f * .34, 1.); }", { kracht: { value: 1 } })); b.geometry.translate(0, -1.6, 0); b.rotation.z = Math.PI / 2 * (q ? 1 : -1) + (q ? .16 : -.16); d.add(b); } d.rotation.y = i * 1.3; s.add(d); return d; });
 
-  const heet = new THREE.Color(.95, .13, .02), koel = new THREE.Color(.05, .42, 1.1), m4 = new THREE.Matrix4();
-  return { zet(sec: number, alg: number, stil: boolean) {
+  const m4 = new THREE.Matrix4();
+  return { zet(sec: number, onrustig: number, kleur: [number, number, number], bundel: number, stil: boolean) {
+    const alg = 1 - onrustig;
     tijd.value = stil ? 1 : sec; onrust.value = 1 - alg; const fl = stil ? 1 : 1 + (1 - alg) * (.16 * Math.sin(sec * 7.3) + .12 * Math.sin(sec * 12.7 + 1)) + .06 * Math.sin(sec * 1.1);
-    kern.value.copy(heet).lerp(koel, Math.min(1, alg * 1.15)).multiplyScalar(fl);
+    kern.value.setRGB(...kleur).multiplyScalar(fl);
     plek.forEach(([x, z], i) => { const y = (stil ? 0 : Math.sin(sec * (.5 + (1 - alg) * 1.6) + i * 1.7)) * (.05 + (1 - alg) * .16); staven.setMatrixAt(i, m4.makeTranslation(CX + x, 1.35 + y, KZ + z)); }); staven.instanceMatrix.needsUpdate = true;
-    tekenKaart(alg, stil ? 0 : Math.floor(sec * 3)); for (const d of bundels) { d.visible = alg < .99; if (!stil) d.rotation.y = sec * 2.1 + d.id; d.traverse((o) => { if (o instanceof THREE.Mesh) (o.material as THREE.ShaderMaterial).uniforms.kracht.value = 1 - alg; }); }
+    tekenKaart(alg, stil ? 0 : Math.floor(sec * 3)); for (const d of bundels) { d.visible = bundel > .01; if (!stil) d.rotation.y = sec * 2.1 + d.id; d.traverse((o) => { if (o instanceof THREE.Mesh) (o.material as THREE.ShaderMaterial).uniforms.kracht.value = bundel; }); }
   } };
 }

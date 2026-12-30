@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { tekens } from "./sfeer";
 
 /** Lineaire kleuren per materiaal, gelijk aan KLEUR in tools/scene/hal.py. glans: 0 mat, 1 spiegelend. */
 const VERF: Record<string, { k: [number, number, number]; glans?: number; metaal?: boolean; soort?: string }> = {
@@ -11,7 +12,7 @@ const VERF: Record<string, { k: [number, number, number]; glans?: number; metaal
 /** Lampjes en buizen: kleur tijdens de crisis en kleur in een rustige zone. */
 const LAMP: Record<string, [number[], number[], number]> = {
   lampA: [[2.6, .10, .04], [.16, 1.5, .35], 1], lampB: [[2.4, .8, .08], [.05, .035, .015], 1], lampC: [[.05, .02, .012], [.16, 1.5, .35], 0], lampD: [[1.8, 1.3, .7], [1.8, 1.4, .8], 0],
-  tl: [[.16, .18, .15], [3.2, 3.6, 3.0], 0], zwaai: [[5, .16, .06], [.10, .012, .008], 2],
+  tl: [[.16, .18, .15], [1.7, 1.75, 1.75], 3], zwaai: [[5, .16, .06], [.10, .012, .008], 2],
 };
 
 const VERT = `
@@ -26,19 +27,19 @@ const FRAG = `
 varying vec3 vP; varying vec3 vN; varying vec2 vU; varying vec2 vL; varying vec3 vLicht;
 uniform vec3 kleur; uniform float glans;
 uniform sampler2D ruis, lichtkaart, kaart, kaart2; uniform vec3 schaal;
-uniform float kalm[6]; uniform vec2 plek[6]; uniform float puls, flakker, algemeen;
+uniform float kalm[6]; uniform vec2 plek[6]; uniform float puls, flakker, alarmK, vuurK, stroom, ziek, bundel, water, code, flits; uniform vec3 tlK, amb, flitsPlek; uniform sampler2D tekens;
 uniform vec3 lampCrisis, lampKalm; uniform float lampPuls, tijd;
 uniform vec3 mist, reactor; uniform float dicht; uniform vec3 spot; uniform float spotAan;
 float korrel(vec3 p, vec3 n){ vec3 a = abs(n); return a.y > .6 ? texture2D(ruis, p.xz).r : a.x > a.z ? texture2D(ruis, p.zy).r : texture2D(ruis, p.xy).r; }
 void main(){
   vec3 V = normalize(cameraPosition - vP), N = normalize(vN); if (dot(N, V) < 0.) N = -N;
-  float som = 0., rust = 0., som2 = 0., blus = 0.;
-  for (int i = 0; i < 6; i++) { vec2 d = vP.xz - plek[i]; float q = dot(d, d) + .3, w = 1. / (q * q), w2 = w * w; som += w; rust += w * kalm[i]; som2 += w2; blus += w2 * kalm[i]; }
-  rust /= som; blus /= som2;
+  float som = 0., rust = 0., klaar;
+  for (int i = 0; i < 6; i++) { vec2 d = vP.xz - plek[i]; float q = dot(d, d) + .3, w = 1. / (q * q); som += w; rust += w * kalm[i]; }
+  rust /= som; klaar = max(rust, 1. - ziek);
   vec3 kleurUit;
 #ifdef LAMP
   float p = lampPuls > 1.5 ? puls : lampPuls > .5 ? .25 + .75 * step(.42, fract(sin(dot(floor(vP * 8.), vec3(12.98, 78.23, 37.7))) * 437.5 + tijd * .45)) : 1.;
-  kleurUit = mix(lampCrisis * p, lampKalm, smoothstep(.3, .8, lampPuls > 1.5 ? algemeen : rust));
+  kleurUit = lampPuls > 2.5 ? lampKalm * tlK + .01 : mix(lampCrisis * p, lampKalm, lampPuls > 1.5 ? 1. - bundel : smoothstep(.3, .8, klaar)) * stroom;
 #else
   #ifdef KLEIN
   vec3 l = vLicht;
@@ -46,17 +47,18 @@ void main(){
   vec3 l = texture2D(lichtkaart, vL).rgb;
   #endif
   l = l * l * schaal;
-  float tlAan = mix(.32, 1., rust);
-  vec3 tl = l.r * tlAan * vec3(1.9, 2.05, 1.7), alarm = l.g * (1. - algemeen * .85) * (1. - rust) * puls * vec3(1.5, .06, .03), vuur = l.b * (1. - blus) * flakker * vec3(2.6, .92, .22);
+  vec3 tl = l.r * tlK, alarm = l.g * alarmK * puls * vec3(1.5, .06, .03), vuur = l.b * vuurK * flakker * vec3(2.6, .92, .22);
   // schijnwerper op het paneel dat aan de beurt is
   float sp = spotAan * smoothstep(2., .6, length(vP.xz - spot.xz)) * smoothstep(3.2, 1.6, vP.y);
   vec3 ven = vec3(.45, 1.7, 4.4) - vP; float vl = dot(ven, ven); vec3 gloed = reactor * max(0., dot(normalize(ven), N) * .5 + .5) * smoothstep(0., .5, normalize(ven).z) * 1.5 / (vl + 2.);
-  vec3 L = gloed + tl + alarm + vuur + vec3(.05, .055, .05) + sp * vec3(1.1, .92, .6) * (.35 + .65 * max(N.y, 0.) + .35 * abs(dot(N, V)));
+  vec3 L = gloed + tl + alarm + vuur + amb + sp * vec3(1.1, .92, .6) * (.35 + .65 * max(N.y, 0.) + .35 * abs(dot(N, V)));
+  if (flits > .001) { vec3 d = flitsPlek - vP; float q = dot(d, d); L += vec3(.40, .75, 1.7) * flits * .55 * (max(dot(normalize(d), N), 0.) * 2.4 + .3) / (q * .7 + .35); }
+  if (water > .001) { vec2 w = (abs(N.y) > .6 ? vP.xz : vec2(atan(vP.z, vP.x) * 3.6, vP.y)) * 1.15; float s1 = texture2D(ruis, w * .42 + vec2(tijd * .035, tijd * .02)).r, s2 = texture2D(ruis, w * .42 * 1.2 - vec2(tijd * .03, -tijd * .025)).r; float c = smoothstep(.055, .0, abs(s1 - s2)); L += water * c * vec3(.12, .62, .60) * smoothstep(3.9, .2, vP.y); }
   vec3 a = kleur;
   #ifdef KAART
     a = texture2D(kaart, vU).rgb;
     #ifdef KAART2
-      a = mix(a, texture2D(kaart2, vU).rgb, smoothstep(.35, .65, rust));
+      a = mix(a, texture2D(kaart2, vU).rgb, smoothstep(.35, .65, klaar));
     #endif
   #else
     float g1 = korrel(vP * .23, N), g2 = korrel(vP * 1.7 + .37, N), g3 = korrel(vec3(vP.x * 3.1, vP.y * .22, vP.z * 3.1), N);
@@ -82,6 +84,11 @@ void main(){
   #else
     kleurUit = a * L + L * glim * .22;
   #endif
+  if (code > .001) {   // tekens die over muren, plafond en vloer stromen
+    float R = length(vP.xz); vec2 q = vec2(atan(vP.z, vP.x) * 23., (abs(N.y) > .6 ? (N.y > 0. && vP.y < .2 ? 4. - R : R - 4.) : vP.y) * 5.6), c = floor(q); float z1 = fract(sin(c.x * 91.7) * 4375.5), z2 = fract(sin(dot(c, vec2(12.98, 78.23)) + floor(tijd * (.6 + z1))) * 43758.5);
+    float kop = fract(c.y * .043 * (1. + z1) + tijd * (.10 + .16 * z1) + z1 * 7.); float sterk = pow(kop, 5.) * step(.25, z1); float i = floor(z2 * 32.); vec2 f = fract(q); f.y = f.y; float g = texture2D(tekens, (vec2(mod(i, 8.), floor(i / 8.)) + f) / vec2(8., 4.)).r;
+    kleurUit += code * g * (sterk * vec3(.10, 1.1, .32) + smoothstep(.965, 1., kop) * step(.25, z1) * vec3(.7, 1.1, .8)) * smoothstep(.7, 1.6, R) * .85;
+  }
 #endif
   float af = length(cameraPosition - vP); kleurUit = mix(kleurUit, mist, 1. - exp(-af * dicht));
   gl_FragColor = vec4(kleurUit, 1.);
@@ -110,7 +117,7 @@ export type Gedeeld = ReturnType<typeof gedeeld>;
 export function gedeeld(lichtkaart: THREE.Texture, schaal: number[], plek: THREE.Vector2[]) {
   return {
     ruis: { value: ruisTextuur() }, lichtkaart: { value: lichtkaart }, schaal: { value: new THREE.Vector3(...schaal) }, plek: { value: plek }, kalm: { value: [0, 0, 0, 0, 0, 0] },
-    spot: { value: new THREE.Vector3() }, spotAan: { value: 0 }, algemeen: { value: 0 }, tijd: { value: 0 }, puls: { value: 1 }, flakker: { value: 1 }, mist: { value: new THREE.Color() }, reactor: { value: new THREE.Color() }, dicht: { value: .04 },
+    spot: { value: new THREE.Vector3() }, spotAan: { value: 0 }, alarmK: { value: 0 }, vuurK: { value: 0 }, stroom: { value: 1 }, ziek: { value: 0 }, bundel: { value: 0 }, water: { value: 0 }, code: { value: 0 }, flits: { value: 0 }, flitsPlek: { value: new THREE.Vector3() }, tlK: { value: new THREE.Vector3() }, amb: { value: new THREE.Vector3() }, tekens: { value: tekens() }, tijd: { value: 0 }, puls: { value: 1 }, flakker: { value: 1 }, mist: { value: new THREE.Color() }, reactor: { value: new THREE.Color() }, dicht: { value: .04 },
   };
 }
 

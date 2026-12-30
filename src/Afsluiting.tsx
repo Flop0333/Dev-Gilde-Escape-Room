@@ -1,12 +1,12 @@
 import { BijdrageKnop } from "./Bijdrage";
 
 /** Eindscherm. Verschijnt op de noodweergave van paneel 06. */
-export function Afsluiting({ tijd, sluit }: { tijd: string; sluit: () => void }) {
+export function Afsluiting({ tijd, ploeg, sluit }: { tijd: string; ploeg?: string; sluit: () => void }) {
   return <div className="einde">
     <div className="scherm einde__tijd" data-k="kader">
-      <p>Eindtijd</p>
+      <p>{ploeg ? `Eindtijd van ${ploeg}` : "Eindtijd"}</p>
       <output data-testid="eindtijd">{tijd}</output>
-      <p>Zes van zes panelen hersteld. Rode Ruis is uit het netwerk verdreven en de brand is uit.</p>
+      <p>Zes van zes panelen hersteld. Rode Ruis is uit het netwerk verdreven en de kamer is weer van jullie.</p>
     </div>
     <div className="einde__opdracht">
       <h3>Laatste opdracht: laat iets achter voor de volgende ploeg</h3>

@@ -24,20 +24,38 @@ Op de dag zelf:
 
 ## Wat je vertelt
 
-> Jullie zijn de nachtploeg van een kerncentrale in 1977. Hackers zitten in zes systemen. Herstel ze één voor één. De panelen staan om jullie heen. Niet alles wat je nodig hebt staat op het scherm. Praat met elkaar en met andere ploegen. Een foute poging kost niets.
+> Jullie zijn de nachtploeg van een kerncentrale in 1977. Hackers zitten in zes systemen. Herstel ze één voor één. De panelen staan om jullie heen. Niet alles wat je nodig hebt staat op het scherm. Praat met elkaar en met andere ploegen. Een foute poging kost 20 seconden.
 
 Het spel noemt de kennisbank bewust nergens tot het eindscherm. Ploegen mogen zelf bedenken dat de antwoorden daar staan. Zegt een ploeg na een paar minuten nog niets over de kennisbank, vraag dan: "Waar zou jullie gilde zoiets opschrijven?"
 
+## Inklokken
+
+Bij de start pakt elke ploeg een kaart uit het rek en klokt in. Er zijn tien ploegen: De Kernsplijters, Halfwaardetijd, Kritieke Massa, Kernel Paniek, De Koude Herstart, Team Tsjerenkov, De Regelstaven, Nul Becquerel, Stack Overstroom en De Geigertikkers. Laptops weten niet van elkaar welke kaart al weg is, dus spreek de verdeling af. Daarna typt een telex de introductie. De klok loopt pas na *Neem de dienst over*. Een ploeg die al bezig was, kan haar dienst hervatten via dezelfde kaart.
+
+## Sfeer per paneel
+
+| Hersteld | Kamer |
+|---|---|
+| 0 | Normaal |
+| 1 | Stroomuitval: alleen paneel 02 is verlicht, met af en toe een vonkenboog |
+| 2 | Rood alarm |
+| 3 | Overstroming: leidingen barsten en het water stijgt |
+| 4 | Brand |
+| 5 | Overname: Russische tekens stromen over de muren |
+| 6 | Weer normaal |
+
+Het spel heeft geen geluid. De tekens op de muur zijn willekeurig en geen aanwijzing.
+
 ## De kamer
 
-De speler staat midden in een ronde kamer. De panelen 01 tot en met 06 staan met de klok mee om je heen, dus draaien is genoeg. Opdracht, gegevens, knoppen, uitslag en hints van een puzzel staan allemaal op de console zelf. Statussen zet je om met tuimelschakelaars, keuzes maak je met drukknoppen en testen doe je met de grote messchakelaar rechts. Achter het venster kleurt de reactor van rood naar blauw naarmate er meer panelen zijn hersteld.
+De speler staat midden in een ronde kamer. De panelen 01 tot en met 06 staan met de klok mee om je heen, dus draaien is genoeg. Opdracht, gegevens, knoppen, uitslag en hints van een puzzel staan allemaal op de console zelf. Statussen zet je om met tuimelschakelaars, keuzes maak je met drukknoppen en testen doe je met de grote schakelaar, die op elke console anders is.
 
-Na een goede oplossing zoomt het beeld na ruim twee seconden vanzelf uit en draait het naar het volgende paneel. Paneel 06 blijft staan, omdat het eindscherm daarop verschijnt. Na een foute poging is de testschakelaar 20 seconden geblokkeerd; de resterende tijd staat op de schakelaar en loopt door na verversen. Onvolledig invullen kost geen wachttijd.
+Na een goede oplossing speelt een korte animatie op het paneel. Daarna zoomt het beeld vanzelf uit en draait het naar het volgende paneel. Tot het beeld stilstaat reageert het spel niet op toetsen of klikken. Op paneel 06 verschijnt na de animatie het eindscherm. Na een foute poging is de testschakelaar 20 seconden geblokkeerd; de resterende tijd staat op de schakelaar en loopt door na verversen. Onvolledig invullen kost geen wachttijd.
 
 - **Laptop:** sleep om rond te kijken of gebruik de pijltjes links en rechts. Klik op een paneel om in te zoomen, of druk op E. Met W, A, S en D loop je een paar passen. Esc zoomt weer uit.
 - **Telefoon of tablet:** sleep om rond te kijken en tik op een paneel. Met de knop linksonder loop je. Een geopend paneel vult daar het scherm en is te scrollen.
 - **Welk paneel is aan de beurt:** het paneel met het amberkleurige bord, de bewegende pijlen en het licht erop. Is het uit beeld, dan verschijnt aan de rand een knop die je ernaartoe draait.
-- **Zonder kamer:** *Lijstweergave* opent dezelfde panelen vanuit een lijst. Handig bij bewegingsgevoeligheid of een trage laptop.
+- **Bewegingsgevoelig:** zet op de laptop *minder beweging* aan. Dan zijn er geen flitsen, trillingen of draaiende lampen. Kan een laptop geen 3D tonen, dan verschijnt vanzelf een lijst met de panelen.
 - Kleuren van de borden: amber is beschikbaar, groen is opgelost, grijs is geblokkeerd.
 
 ## Antwoordkaart

@@ -11,16 +11,17 @@ export function StatusIcoon({ status }: { status: Status }) {
 }
 
 const PLEK = "ck77.plek";
-interface Props { sessieId: string | null; opgelost: number; houders: Record<PaneelNr, HTMLElement>; hosts: Record<PaneelNr, HTMLElement>; opFout: () => void; pauze: boolean; verborgen: boolean; zoom: PaneelNr | null; wijs: { nr: PaneelNr } | null; kies: (nr: PaneelNr) => void }
+interface Props { sessieId: string | null; opgelost: number; houders: Record<PaneelNr, HTMLElement>; hosts: Record<PaneelNr, HTMLElement>; opFout: () => void; pauze: boolean; verborgen: boolean; zoom: PaneelNr | null; wijs: { nr: PaneelNr } | null; feest: PaneelNr | null; bezet: boolean; opRust: () => void; kies: (nr: PaneelNr) => void }
 
-export function Kamer({ sessieId, opgelost, houders, hosts, opFout, pauze, verborgen, zoom, wijs, kies }: Props) {
+export function Kamer({ sessieId, opgelost, houders, hosts, opFout, pauze, verborgen, zoom, wijs, feest, bezet, opRust, kies }: Props) {
+  const rustRef = useRef(opRust); rustRef.current = opRust;
   const doek = useRef<HTMLCanvasElement>(null), laag = useRef<HTMLDivElement>(null), zaal = useRef<Zaal | null>(null), kiesRef = useRef(kies); kiesRef.current = kies;
   const [staat, zetStaat] = useState<"laden" | "klaar" | "fout">("laden"), [doel, zetDoel] = useState<PaneelNr | null>(null), [kant, zetKant] = useState<Kant>(null), [gelopen, zetGelopen] = useState(false);
   const actief = !!sessieId;
 
   useEffect(() => {
     let z: Zaal; const mis = () => { zetStaat("fout"); opFout(); };
-    try { z = new Zaal(doek.current!, laag.current!, houders, hosts, { opDoel: zetDoel, opKies: (nr) => kiesRef.current(nr), opKant: zetKant, opLoop: () => zetGelopen(true) }); } catch { mis(); return; }
+    try { z = new Zaal(doek.current!, laag.current!, houders, hosts, { opDoel: zetDoel, opKies: (nr) => kiesRef.current(nr), opKant: zetKant, opLoop: () => zetGelopen(true), opRust: () => rustRef.current() }); } catch { mis(); return; }
     zaal.current = z; if (ONTWIKKEL) (window as { __zaal?: Zaal }).__zaal = z;
     z.laad().then(() => zetStaat("klaar"), (e) => { console.warn(e); mis(); });
     return () => { zaal.current = null; z.stop(); };
@@ -32,16 +33,17 @@ export function Kamer({ sessieId, opgelost, houders, hosts, opFout, pauze, verbo
     try { const p = JSON.parse(sessionStorage.getItem(PLEK) ?? "null"); if (p?.id === sessieId) Object.assign(z.plek, p.plek); else z.naarStart(); } catch { z.naarStart(); }
     const t = setInterval(() => { try { sessionStorage.setItem(PLEK, JSON.stringify({ id: sessieId, plek: z.plek })); } catch { /* geen opslag */ } }, 700); return () => clearInterval(t);
   }, [sessieId]);
-  useEffect(() => { const z = zaal.current; if (!z) return; z.opgelost = opgelost; z.actief = actief; z.pauze = pauze || verborgen; z.zoom = zoom; z.ververs(); }, [opgelost, actief, pauze, verborgen, zoom, staat]);
+  useEffect(() => { const z = zaal.current; if (!z) return; z.opgelost = opgelost; z.actief = actief; z.pauze = pauze || verborgen; z.zoom = zoom; z.bezet = bezet; z.ververs(); }, [opgelost, actief, pauze, verborgen, zoom, staat, bezet]);
+  useEffect(() => { if (feest) zaal.current?.feest(feest); }, [feest]);
   useEffect(() => { if (wijs) zaal.current?.draaiNaar(wijs.nr); }, [wijs]);
 
   const status = doel && statusVanPaneel(doel, opgelost), p = doel && PANELEN[doel - 1], nu = opgelost < 6 ? PANELEN[opgelost] : null;
   return (
     <div className="kamer" hidden={verborgen}>
-      <canvas ref={doek} className="kamer__doek" role="img" aria-label="Ronde controlekamer met zes panelen om je heen. Alle panelen zijn ook te openen via de lijstweergave." />
+      <canvas ref={doek} className="kamer__doek" role="img" aria-label="Ronde controlekamer met zes panelen om je heen. Draai met de pijltjestoetsen en open een paneel met E." />
       <div ref={laag} className="kamer__panelen" />
       {staat === "laden" && <p className="kamer__melding" role="status">De controlekamer wordt opgestart…</p>}
-      {staat === "fout" && actief && !zoom && <p className="kamer__melding" role="alert">De 3D-kamer kan hier niet worden getoond. Open de panelen via de lijstweergave.</p>}
+      {staat === "fout" && actief && !zoom && <p className="kamer__melding" role="alert">De 3D-kamer kan hier niet worden getoond. </p>}
       {staat === "klaar" && actief && !zoom && <>
         {kant && nu && <button className={`wijzer wijzer--${kant}`} onClick={() => zaal.current?.draaiNaar(nu.nr)} aria-label={`Draai naar ${kant}, naar paneel ${nu.code}`}><Pijl /><span>Paneel {nu.code}</span></button>}
         <div className="aanwijzer" role="status">
