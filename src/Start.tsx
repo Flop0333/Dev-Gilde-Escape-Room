@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Dienstknop } from "./Dienstknop";
-import { ONTWIKKEL } from "./ontwikkel";
 import { PLOEGEN, type Ploeg } from "./spel/ploegen";
 import type { Sessie } from "./spel/sessie";
 import { telex } from "./telex";
@@ -20,7 +19,7 @@ export function Start({ hervat, begin, kies }: Props) {
   const eraf = (id: string) => { zetBoven((b) => (b === id ? null : b)); clearTimeout(dooft.current[id]); dooft.current[id] = window.setTimeout(() => zetLekt((l) => l.filter((x) => x !== id)), 1300); };
   const lopend = (p: Ploeg) => hervat.find((s) => !s.dev && s.ploeg === p.id);
   const prik = (p: Ploeg, alsDev = false) => { zetDev(alsDev); zetPloeg(p); zetStap("prikken"); if (alsDev || !lopend(p)) straks(() => zetStap("telex"), 2700); };
-  if (stap === "telex" && ploeg) return <Telex ploeg={ploeg} start={() => begin(ploeg, dev)} sla={ONTWIKKEL && dev ? () => begin(ploeg, dev, true) : undefined} />;
+  if (stap === "telex" && ploeg) return <Telex ploeg={ploeg} start={() => begin(ploeg, dev)} sla={dev ? () => begin(ploeg, dev, true) : undefined} />;
   const vorige = ploeg && !dev && lopend(ploeg);
   return <section className="prik" data-stap={stap} aria-labelledby="start-kop">
     <header className="prik__kop"><h1 id="start-kop">Controlekamer 1977</h1><p>Nachtdienst. Pak de kaart van jullie ploeg en klok in.</p></header>
@@ -39,7 +38,7 @@ export function Start({ hervat, begin, kies }: Props) {
       <div className="klokkast__onder">
         {vorige ? <div className="klokkast__keuze"><button className="druk druk--groen" autoFocus onClick={() => kies(vorige)}>Hervat dienst, {vorige.opgelost} van 6</button><button className="druk" onClick={() => zetStap("telex")}>Nieuwe dienst</button><button className="druk druk--klein" onClick={() => { zetStap("kiezen"); zetPloeg(null); }}>Andere kaart</button></div>
           : <p className="klokkast__regel" role="status">{ploeg ? `${ploeg.naam} klokt in` : "Steek kaart in"}</p>}
-        {ONTWIKKEL && !vorige && <button className="sleutel" disabled={stap !== "kiezen"} data-om={dev} onClick={() => { zetDev(true); straks(() => prik(PLOEGEN[0], true), 550); }}>
+        {!vorige && <button className="sleutel" disabled={stap !== "kiezen"} data-om={dev} onClick={() => { zetDev(true); straks(() => prik(PLOEGEN[0], true), 550); }}>
           <svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="35" className="sleutel__rand" /><circle cx="40" cy="40" r="25" className="sleutel__slot" /><g className="sleutel__baard"><rect x="35" y="6" width="10" height="44" rx="3" /><circle cx="40" cy="14" r="12" /><circle cx="40" cy="11" r="4" className="sleutel__oog" /></g></svg><span><b>Dev mode</b>Onderhoudssleutel</span></button>}
       </div>
     </div>
@@ -95,7 +94,7 @@ function Telex({ ploeg, start, sla }: { ploeg: Ploeg; start: () => void; sla?: (
   });
   return <section className="telex" data-inbraak={inbraak} data-klaar={klaar} data-weg={weg} aria-labelledby="telex-kop">
     <h1 id="telex-kop" ref={kop} tabIndex={-1} className="onzichtbaar">Telex voor {ploeg.naam}</h1><div className="onzichtbaar">{regels.map((r, i) => r.t && <p key={i}>{r.t}</p>)}</div>
-    {ONTWIKKEL && sla && !weg && <button className="knop knop--ontwikkel overslaan" onClick={sla}>Intro overslaan</button>}
+    {sla && !weg && <button className="knop knop--ontwikkel overslaan" onClick={sla}>Intro overslaan</button>}
     <div className="telex__papier" ref={rol} aria-hidden="true"><div>{zicht}</div></div>
     <div className="telex__kast">
       <div className="telex__rol" aria-hidden="true"><i data-loopt={!klaar} style={{ "--x": `${(n * 1.9) % 96}%` } as CSSProperties} /></div>

@@ -210,8 +210,8 @@ test("na een foute poging twintig seconden wachten, ook na een refresh", async (
 
 test("een geblokkeerd paneel noemt niet welk paneel eerst moet", async ({ page: p }) => { await start(p); await expect(p.getByText(/Herstel eerst/)).toHaveCount(0); });
 
-test("opstart: tien ploegen, een telex op naam en geen dev mode in de gewone build", async ({ page: p }) => {
-  await zonder3d(p); await p.goto("/"); await expect(p.locator(".rek button")).toHaveCount(10); await expect(p.getByText("Dev mode")).toHaveCount(0); await expect(p.locator(".klok")).toHaveCount(0);
+test("opstart: tien ploegen, een telex op naam en een sleutel voor dev mode", async ({ page: p }) => {
+  await zonder3d(p); await p.goto("/"); await expect(p.locator(".rek button")).toHaveCount(10); await expect(p.getByRole("button", { name: /Dev mode/ })).toBeVisible(); await expect(p.locator(".klok")).toHaveCount(0);
   await p.getByRole("button", { name: /Halfwaardetijd/ }).click(); await expect(p.locator(".gleuf .stempel")).toContainText("Ingeklokt"); await expect(p.getByRole("heading", { level: 1 })).toHaveText("Telex voor Halfwaardetijd");
   // het bericht is niet over te slaan; de knop komt pas als alles er staat
   test.setTimeout(75_000); await expect(p.locator(".telex button")).toHaveCount(0); await expect(p.locator(".telex__papier")).toContainText("WIJ ZIJN RODE RUIS.", { timeout: 25_000 }); await expect(p.locator(".telex button")).toHaveCount(0);

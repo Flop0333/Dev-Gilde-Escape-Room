@@ -22,11 +22,11 @@ De browsertests gebruiken Playwright. Ontbreekt de browser, voer dan eenmalig `n
 
 ## Online
 
-Elke wijziging op `main` wordt automatisch gebouwd, getest en op GitHub Pages gezet: <https://flop0333.github.io/Dev-Gilde-Escape-Room/>. Dat is de versie zonder dev mode. Eenmalig nodig: kies in de repository bij *Settings > Pages* als bron *GitHub Actions*. De handleiding met antwoorden staat niet op de site.
+Elke wijziging op `main` wordt automatisch gebouwd, getest en op GitHub Pages gezet: <https://flop0333.github.io/Dev-Gilde-Escape-Room/>. Dat is dezelfde versie als lokaal, met dev mode. Eenmalig nodig: kies in de repository bij *Settings > Pages* als bron *GitHub Actions*. De handleiding met antwoorden staat niet op de site.
 
 ## Ontwikkelmodus
 
-Bij `npm run dev` en in de prototype-link zit onder de prikklok een onderhoudssleutel: *Dev mode*. Ook dan zie je de introductie, standaard als ploeg 01, maar met *Intro overslaan* sta je meteen in de kamer. Alleen in die modus heeft elke puzzel de knop *Vul juiste oplossing in*. Die vult de velden; testen doe je zelf. *Wachttijd overslaan* geeft de hintknop direct vrij en heft de 20 seconden na een foute poging op. `npm run build` levert een versie zonder dev mode. Gebruik die voor de workshop. De sfeer per hersteld paneel staat in `src/kamer3d/sfeer.ts`, de ploegen in `src/spel/ploegen.ts` en de introductie in `src/telex.ts`.
+In elke versie zit onder de prikklok een onderhoudssleutel: *Dev mode*. Ook dan zie je de introductie, standaard als ploeg 01, maar met *Intro overslaan* sta je meteen in de kamer. Alleen in die modus heeft elke puzzel de knop *Vul juiste oplossing in*. Die vult de velden; testen doe je zelf. *Wachttijd overslaan* geeft de hintknop direct vrij en heft de 20 seconden na een foute poging op. Let op bij de workshop: ook deelnemers kunnen dev mode kiezen. De sfeer per hersteld paneel staat in `src/kamer3d/sfeer.ts`, de ploegen in `src/spel/ploegen.ts` en de introductie in `src/telex.ts`.
 
 ## Bijdragelink instellen
 

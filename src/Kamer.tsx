@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { Zaal, type Kant } from "./kamer3d/zaal";
-import { ONTWIKKEL } from "./ontwikkel";
 import { PANELEN, STATUS_TEKST, statusVanPaneel, type PaneelNr, type Status } from "./spel/panelen";
 
 export function StatusIcoon({ status }: { status: Status }) {
@@ -22,7 +21,7 @@ export function Kamer({ sessieId, opgelost, houders, hosts, opFout, pauze, verbo
   useEffect(() => {
     let z: Zaal; const mis = () => { zetStaat("fout"); opFout(); };
     try { z = new Zaal(doek.current!, laag.current!, houders, hosts, { opDoel: zetDoel, opKies: (nr) => kiesRef.current(nr), opKant: zetKant, opLoop: () => zetGelopen(true), opRust: () => rustRef.current() }); } catch { mis(); return; }
-    zaal.current = z; if (ONTWIKKEL) (window as { __zaal?: Zaal }).__zaal = z;
+    zaal.current = z; if (import.meta.env.DEV) (window as { __zaal?: Zaal }).__zaal = z;
     z.laad().then(() => zetStaat("klaar"), (e) => { console.warn(e); mis(); });
     return () => { zaal.current = null; z.stop(); };
   }, [houders, hosts]);

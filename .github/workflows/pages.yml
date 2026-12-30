@@ -1,4 +1,4 @@
-# Zet de gewone versie van het spel (zonder dev mode) op GitHub Pages bij elke wijziging op main.
+# Zet het spel op GitHub Pages bij elke wijziging op main.
 # Eenmalig instellen: Settings > Pages > Source: "GitHub Actions".
 name: Online zetten
 
