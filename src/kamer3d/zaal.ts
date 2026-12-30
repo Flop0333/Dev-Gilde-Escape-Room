@@ -4,9 +4,10 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { PANELEN, STATUS_TEKST, statusVanPaneel, type PaneelNr } from "../spel/panelen";
 import { Bediening, PB, PLAAT_PX, PMID, PY, PZ0, PZ1 } from "./bediening";
 import { KAMER, laadKamer } from "./laad";
+import { camera, gewichten, GROET, inslag, INTRO, isRaak, kleur, lampen, maakKomeet, vlakLicht } from "./intro";
 import { gedeeld, maakMateriaal } from "./materiaal";
 import { maakReactor } from "./reactor";
-import { maakEffecten, maakFeest, meng, SFEREN, VLOERVUUR } from "./sfeer";
+import { FEEST, maakEffecten, maakFeest, meng, SFEREN, VLOERVUUR } from "./sfeer";
 import { maakNevel, maakVuur } from "./vuur";
 
 const OOG = 1.68, rad = Math.PI / 180, [STRAAL] = KAMER.ruimte;
@@ -29,7 +30,7 @@ export class Zaal {
   private id = 0; private vorige = 0; private t = 0; private loop = 0; private klaar = false; private weg = false; private dicht = 0; private zoomNr: PaneelNr = 1;
   private rust = matchMedia("(prefers-reduced-motion: reduce)"); private af = new AbortController(); private ro: ResizeObserver;
   private reactor!: ReturnType<typeof maakReactor>; private hemel = new THREE.HemisphereLight(0xffffff, 0x556058, 1); private lampen = new THREE.SpotLight(0xfff2dc, 30, 7, .62, .55, 1.6); private lampNr = 0; private wakker = 0; private ver = 1.7; private scherpte = Math.min(devicePixelRatio, 1.5); private tel = 0; private meting = 0;
-  private gewicht = SFEREN.map(() => 0); private sfeer = -1; private sinds = 9; private fx!: ReturnType<typeof maakEffecten>; private feestje!: ReturnType<typeof maakFeest>; private feestNr: PaneelNr | null = null; private feestT = 9; private rustig = 0;
+  private gewicht = SFEREN.map(() => 0); private sfeer = -1; private sinds = 9; private fx!: ReturnType<typeof maakEffecten>; private feestje!: ReturnType<typeof maakFeest>; private komeet!: ReturnType<typeof maakKomeet>; private introT = 99; private letters: HTMLElement[] = []; private feestNr: PaneelNr | null = null; private feestT = 9; private rustig = 0;
   private borden: (() => void)[] = []; private bordlicht: THREE.MeshBasicMaterial[] = []; private ray = new THREE.Raycaster();
 
   constructor(private el: HTMLCanvasElement, laag: HTMLElement, private houders: Record<PaneelNr, HTMLElement>, private hosts: Record<PaneelNr, HTMLElement>, private o: ZaalOpties) {
@@ -42,7 +43,7 @@ export class Zaal {
     const [{ delen, kaarten, lichtkaart }] = await Promise.all([laadKamer(), document.fonts.load("700 20px 'Barlow Condensed'")]);
     if (this.weg) return;
     const P = PANELEN.map((p) => KAMER.panelen[p.nr]), l = Math.hypot(P[0].x, P[0].y), voor = P.map((p) => new THREE.Vector2(p.x, -p.y).multiplyScalar((l - .9) / l));
-    this.u = gedeeld(lichtkaart, KAMER.licht, voor); this.reactor = maakReactor(this.s); this.fx = maakEffecten(this.s, this.u.ruis.value); this.feestje = maakFeest(this.s); this.u.flitsPlek.value = this.fx.flits.plek;
+    this.u = gedeeld(lichtkaart, KAMER.licht, voor); this.reactor = maakReactor(this.s); this.fx = maakEffecten(this.s, this.u.ruis.value); this.feestje = maakFeest(this.s); this.komeet = maakKomeet(this.s, this.u.tekens.value);
     VLOERVUUR.forEach((p, i) => { const v = maakVuur(p, i, 1.25); this.vuren.push(v); this.s.add(v.g); });
     // echte lampen, alleen voor de fysieke onderdelen op de consoles
     const pm = new THREE.PMREMGenerator(this.r); this.s.environment = pm.fromScene(new RoomEnvironment(), .04).texture; pm.dispose(); this.s.environmentIntensity = .38;
@@ -78,6 +79,11 @@ export class Zaal {
   ververs() { if (!this.klaar) return; this.borden.forEach((f) => f()); for (const q of this.kasten) q.b.status = this.zoom === this.opgelost && q.nr === this.opgelost + 1 ? "geblokkeerd" : statusVanPaneel(q.nr, this.opgelost);   /* het volgende luik gaat pas open als je kijkt */ this.wakker = 1; }
   /** Speelt de succesanimatie op een console. */
   feest(nr: PaneelNr) { if (!this.klaar) return; this.feestNr = nr; this.feestT = 0; const k = this.kasten[nr - 1], v = k.b.hendelPlek(); k.g.localToWorld(v); this.feestje.p.position.copy(v); this.feestje.p.rotation.y = k.g.rotation.y; this.toetsen.clear(); }
+  /** Speelt de binnenkomst, zodra de kamer geladen is. Daarna meldt `opRust` dat de speler aan de beurt is. */
+  intro() {
+    this.introT = 0; this.toetsen.clear(); this.letters.forEach((e) => e.remove());
+    this.letters = PANELEN.map(({ nr }, i) => { const e = document.createElement("b"); e.className = "gijzel"; e.ariaHidden = "true"; e.textContent = GROET[i]; this.houders[nr].append(e); return e; });
+  }
   naarStart() { Object.assign(this.plek, START); }
   /** Draait de speler rustig naar een paneel. */
   draaiNaar(nr: PaneelNr) { const p = this.plek, q = KAMER.panelen[nr]; this.draai = Math.atan2(-(q.x - p.x), -(-q.y - p.z)); this.o.opLoop(); }
@@ -121,36 +127,43 @@ export class Zaal {
   }
 
   private lus = (ms: number) => {
-    this.id = requestAnimationFrame(this.lus); const dt = Math.min(.1, (ms - this.vorige) / 1000), traag = this.pauze || (this.zoom && this.dicht >= 1 && this.wakker <= 0); if (dt < (traag ? .09 : .015)) return; this.vorige = ms;
+    this.id = requestAnimationFrame(this.lus); const echt = (ms - this.vorige) / 1000, dt = Math.min(.1, echt), traag = this.pauze || (this.zoom && this.dicht >= 1 && this.wakker <= 0); if (dt < (traag ? .09 : .015)) return; this.vorige = ms;
     // trage videokaart: stapsgewijs in een lagere resolutie tekenen
     if (!traag && ++this.tel >= 24) { const g = (ms - this.meting) / this.tel; this.tel = 0; this.meting = ms; if (g > 34 && g < 1500 && this.scherpte > .5) { this.scherpte = Math.max(.5, this.scherpte * .75); this.r.setPixelRatio(this.scherpte); this.r.setSize(this.el.clientWidth || 1, this.el.clientHeight || 1, false); } } else if (traag) { this.tel = 0; this.meting = ms; }
     const stil = this.rust.matches; if (!stil) this.t += dt;
     if (this.actief && !this.pauze && !this.zoom) this.stap(dt);
+    // de binnenkomst volgt de echte klok, zodat hij ook op een trage computer niet langer duurt
+    if (this.introT < INTRO.eind) { this.introT = stil ? 99 : this.introT + Math.min(.4, echt); if (this.introT >= INTRO.eind) { this.naarStart(); this.letters.forEach((e) => e.remove()); this.letters = []; } }
     this.teken(dt, stil);
   };
 
   private teken(dt: number, stil: boolean) {
-    const u = this.u, k = u.kalm.value as number[], t = this.t, p = this.plek;
+    const u = this.u, k = u.kalm.value as number[], t = this.t, p = this.plek, it = this.introT, film = it < INTRO.eind;
+    // succesanimatie; op paneel 06 kijkt de camera eerst de hele kamer rond terwijl alle consoles weer aanspringen
+    this.feestT += dt; const ft = this.feestT, zes = this.feestNr === 6 && !stil, begin = FEEST.leeft + 1.15, ronde = zes && ft > begin && ft < begin + 3.15, zicht = ronde ? null : this.zoom, rf = Math.max(0, Math.min(1, (ft - begin - .35) / 2.6)), draaid = rf * rf * (3 - 2 * rf) * Math.PI * 2;
+    const DR = Math.sign(hoek(richting(1) - richting(6))); if (ronde) { p.yaw = richting(6) + DR * draaid; p.pitch = 0; }
     k.forEach((v, i) => { const d = i < this.opgelost ? 1 : 0; k[i] = stil ? d : v + Math.sign(d - v) * Math.min(Math.abs(d - v), dt / 1.6); });
     // sfeer: blijft staan zolang je op een paneel kijkt en verandert zodra je uitzoomt
-    const wil = this.zoom && this.sfeer >= 0 && this.opgelost < 6 ? this.sfeer : this.actief ? this.opgelost : 0; this.sinds += dt; if (wil !== this.sfeer) { if (this.sfeer < 0 || stil) this.gewicht = SFEREN.map((_, i) => (i === wil ? 1 : 0)); this.sfeer = wil; this.sinds = 0; }
-    const uitval = wil === 1 && !stil, stap = uitval && this.sinds < .75 ? 0 : dt / (uitval ? .18 : 1.5); let rest = 1; this.gewicht = this.gewicht.map((w, i) => (i === wil ? w : Math.max(0, w - stap))); this.gewicht.forEach((w, i) => { if (i !== wil) rest -= w; }); this.gewicht[wil] = Math.max(0, rest);
-    const m = meng(this.gewicht), dip = uitval && this.sinds < .75 && ((this.sinds > .2 && this.sinds < .32) || this.sinds > .6) ? .15 : 1;   // de lampen haperen even voordat de stroom wegvalt
+    const wil = this.zoom && this.sfeer >= 0 && (this.opgelost < 6 || (zes && ft < begin)) ? this.sfeer : this.actief ? this.opgelost : 0; this.sinds += dt; if (wil !== this.sfeer) { if (this.sfeer < 0 || stil) this.gewicht = SFEREN.map((_, i) => (i === wil ? 1 : 0)); this.sfeer = wil; this.sinds = 0; }
+    const uitval = wil === 1 && !stil, stap = uitval && this.sinds < .75 ? 0 : dt / (uitval ? .18 : ronde ? 2.6 : 1.5); let rest = 1; this.gewicht = this.gewicht.map((w, i) => (i === wil ? w : Math.max(0, w - stap))); this.gewicht.forEach((w, i) => { if (i !== wil) rest -= w; }); this.gewicht[wil] = Math.max(0, rest);
+    if (film) { this.gewicht = gewichten(it); this.sfeer = 0; this.sinds = 9; }
+    const m = meng(this.gewicht); if (film) kleur(m, it); const dip = uitval && this.sinds < .75 && ((this.sinds > .2 && this.sinds < .32) || this.sinds > .6) ? .15 : 1;   // de lampen haperen even voordat de stroom wegvalt
     this.fx.zet(stil ? 3 : t, dt, stil, m, p.yaw);
-    u.tlK.value.set(...m.tl).multiplyScalar(dip); u.amb.value.set(...m.amb); u.alarmK.value = m.alarm; u.vuurK.value = m.vuur; u.stroom.value = m.stroom * dip; u.ziek.value = m.ziek; u.bundel.value = m.bundel; u.water.value = m.water; u.code.value = m.code; u.flits.value = this.fx.flits.kracht;
+    u.tlK.value.set(...m.tl).multiplyScalar(dip); u.amb.value.set(...m.amb); u.alarmK.value = m.alarm; u.vuurK.value = m.vuur; u.stroom.value = m.stroom * dip; u.ziek.value = m.ziek; u.bundel.value = m.bundel; u.water.value = m.water; u.code.value = m.code; this.komeet.zet(it);
+    if (film && it > .55 && it < INTRO.donker) { u.flitsPlek.value.copy(this.komeet.kop); u.flitsKleur.value.set(1.9, .16, .07); u.flits.value = .8; } else { u.flitsPlek.value.copy(this.fx.flits.plek); u.flitsKleur.value.set(.40, .75, 1.7); u.flits.value = this.fx.flits.kracht; }
     u.puls.value = stil ? .8 : .66 + .34 * Math.sin(t * 3.4); u.flakker.value = stil ? 1 : .9 + .07 * Math.sin(t * 5.1) + .05 * Math.sin(t * 8.3 + 1);
     u.mist.value.setRGB(...m.mist); u.dicht.value = m.dicht; u.tijd.value = stil ? 3 : t; this.reactor.zet(t, m.onrust, m.kern, m.bundel, stil); u.reactor.value.setRGB(...m.kern).multiplyScalar(1.4 * (stil ? 1 : 1 + m.onrust * .16 * Math.sin(t * 7.3)));
     this.vuren.forEach((v, i) => v.zet(stil ? 4.2 + i : t, Math.min(1, m.vuur))); this.nevel.zet(stil ? 3 : t, m.nevel, m.nevelKleur);
 
     // wegwijzers bij het paneel dat aan de beurt is
-    const nu = this.actief && this.opgelost < 6 ? this.opgelost + 1 : 0;
+    const nu = this.actief && !film && this.opgelost < 6 ? this.opgelost + 1 : 0;
     for (const q of this.kasten) { const aan = q.nr === nu; q.pijlen.forEach((m, i) => { m.visible = aan && !this.zoom; m.position.x = (i ? 1 : -1) * (1.02 + (stil ? 0 : Math.sin(t * 4) * .06)); });
       q.vloer.forEach((m, i) => { m.visible = aan; (m.material as THREE.MeshBasicMaterial).opacity = stil ? .8 : .25 + .75 * Math.max(0, Math.sin(t * 3.2 - i * .9)); });
       if (aan) { const a = q.g.localToWorld(new THREE.Vector3(0, 0, 1)); u.spot.value.copy(a); } }
     u.spotAan.value = nu && !this.zoom ? (stil ? .8 : .72 + .22 * Math.sin(t * 2)) : 0;
 
     // camera: rondkijken of ingezoomd op een console
-    const vorig = this.dicht; if (this.zoom) { this.zoomNr = this.zoom; } this.dicht = Math.max(0, Math.min(1, stil ? (this.zoom ? 1 : 0) : this.dicht + (this.zoom ? dt : -dt) / .7));
+    const vorig = this.dicht; if (this.zoom) { this.zoomNr = this.zoom; } this.dicht = Math.max(0, Math.min(1, stil ? (zicht ? 1 : 0) : this.dicht + (zicht ? dt : -dt) / .7));
     if (this.actief) this.cam.position.set(p.x, OOG + (stil ? 0 : Math.sin(this.loop * 5) * .015), p.z), this.cam.rotation.set(p.pitch, p.yaw, 0);
     else { this.cam.position.set(.4, 1.66, 1.9); this.cam.rotation.set(0, (stil ? 0 : Math.sin(t * .12) * .4) - .12, 0); }
     const e = this.dicht * this.dicht * (3 - 2 * this.dicht), wijd = this.cam.aspect < 1.1 ? 78 : 64; this.cam.fov = wijd + (40 - wijd) * e;
@@ -158,22 +171,32 @@ export class Zaal {
       const g = this.kasten[this.zoomNr - 1].g, ver = this.ver;
       this.cam.position.lerp(g.localToWorld(new THREE.Vector3(0, PMID, PY + ver)), e); this.cam.rotation.set(p.pitch * (1 - e), p.yaw + hoek(g.rotation.y - p.yaw) * e, 0);
     }
+    if (film) { const c = camera(it); this.cam.position.set(c.x, c.y, c.z); this.cam.rotation.set(c.pitch, c.yaw, c.rol); this.cam.fov = wijd + c.fov; }
     this.cam.updateProjectionMatrix();
     // werklamp met schaduw op de console waar je mee bezig bent
-    const bij = this.zoom ?? (this.dicht > 0 ? this.zoomNr : nu || this.doel || 1); let beweegt = vorig !== this.dicht;
+    const raakNr = film && it < INTRO.licht ? Math.max(1, Math.min(6, Math.floor((it - inslag(0)) / INTRO.stap) + 1)) as PaneelNr : null, bij = raakNr ?? zicht ?? (this.dicht > 0 ? this.zoomNr : nu || this.doel || 1); let beweegt = vorig !== this.dicht;
     if (bij !== this.lampNr) { this.lampNr = bij; const g = this.kasten[bij - 1].g; this.lampen.position.copy(g.localToWorld(new THREE.Vector3(-.75, 3.25, 2.5))); this.lampen.target.position.copy(g.localToWorld(new THREE.Vector3(.1, PMID - .1, PY))); this.lampen.target.updateMatrixWorld(); beweegt = true; }
     for (const q of this.kasten) if (q.b.zet(dt, stil, this.zoom === q.nr, this.ver) && q.nr === bij) beweegt = true;
     this.wakker = beweegt ? .4 : this.wakker - dt; if (beweegt) this.r.shadowMap.needsUpdate = true;
     // ingezoomd blijft het paneel in elke sfeer goed leesbaar
     this.hemel.color.setRGB(...m.hemel).lerp(new THREE.Color(.92, 1, .95), e * .6); this.hemel.intensity = m.hemelKracht + (Math.max(.55, m.hemelKracht) - m.hemelKracht) * e + this.fx.flits.kracht * .5; this.s.environmentIntensity = m.weerschijn + (Math.max(.3, m.weerschijn) - m.weerschijn) * e; this.lampen.color.setRGB(...m.werkKleur).lerp(new THREE.Color(1, .95, .86), e * .6); this.lampen.intensity = m.werk + (17 - m.werk) * e;
-    for (const q of this.kasten) { const f = q.nr === (this.opgelost < 6 ? this.sfeer + 1 : 6) || q.nr === this.zoom ? 1 : q.nr === this.zoomNr ? m.schim + (1 - m.schim) * e : m.schim; this.bordlicht[q.nr - 1].color.setScalar(f); const o = f.toFixed(2), st = this.houders[q.nr].style; if (st.opacity !== o) st.opacity = o; }
+    for (const q of this.kasten) { const f = q.nr === Math.min(6, this.sfeer + 1) || q.nr === this.zoom ? 1 : q.nr === this.zoomNr ? m.schim + (1 - m.schim) * e : zes && ft < begin + 3.2 ? (q.nr === 6 ? 1 : Math.max(.12, Math.min(1, (draaid - Math.abs(hoek(richting(q.nr) - richting(6)) * DR < 0 ? hoek(richting(q.nr) - richting(6)) * DR + Math.PI * 2 : hoek(richting(q.nr) - richting(6)) * DR) + .35) * 5))) : m.schim; this.bordlicht[q.nr - 1].color.setScalar(f); const o = f.toFixed(2), st = this.houders[q.nr].style; if (st.opacity !== o) st.opacity = o; }
+    if (film) { const s = lampen(it), aan = raakNr && isRaak(it, raakNr - 1); if (it < INTRO.licht) { this.lampen.color.setRGB(1, .22, .14); this.lampen.intensity = aan ? 12 + 26 * Math.exp(-(it - inslag(raakNr! - 1)) * 7) : 0; } else this.lampen.intensity *= s;
+      PANELEN.forEach(({ nr }, i) => { const f = vlakLicht(it, i), r = isRaak(it, i); this.houders[nr].style.opacity = f.toFixed(2); this.letters[i]?.toggleAttribute("data-raak", r); this.bordlicht[i].color.setRGB(r ? f * 1.5 : f, r ? f * .55 : f, r ? f * .45 : f); this.kasten[i].b.rammel(r ? it - inslag(i) : 9); }); }
     // succesanimatie: golf door de knoppen, groen licht en vonken
-    this.feestT += dt; const ft = this.feestT, fk = this.feestNr && ft < 2.8 && !stil ? this.kasten[this.feestNr - 1] : null; this.feestje.zet(stil ? 9 : ft); this.feestje.licht.intensity = fk ? 5 * Math.min(1, ft * 6) * Math.max(0, 1 - ft / 2.8) * (.75 + .25 * Math.sin(ft * 7)) : 0;
-    if (fk) { this.feestje.licht.position.copy(fk.g.localToWorld(new THREE.Vector3(Math.sin(ft * 2.4) * .8, PMID + .1, PY + .55))); fk.b.golf(ft); beweegt = true; this.wakker = .4; this.r.shadowMap.needsUpdate = true; } else if (this.feestNr) { this.kasten[this.feestNr - 1].b.golf(9); this.feestNr = null; }
-    if (this.bezet && !this.zoom && this.dicht <= 0 && this.draai === null) { if (++this.rustig === 6) this.o.opRust(); } else this.rustig = 0;
+    const duur = FEEST.eind + (this.feestNr === 6 ? FEEST.rondje : 0), klap = FEEST.klap + (this.feestNr === 6 ? FEEST.rondje : 0), fk = this.feestNr && ft < duur && !stil ? this.kasten[this.feestNr - 1] : null, L = this.feestje.licht, na = ft - FEEST.vonk; this.feestje.zet(fk ? na : 9);
+    if (fk) {
+      if (ft < FEEST.vonk) { L.color.setRGB(1, .06, .02); L.intensity = 4 * Math.min(1, ft * 5) * (.75 + .25 * Math.sin(ft * 14)); L.position.copy(fk.g.localToWorld(new THREE.Vector3(0, PMID, PY + .7))); }
+      else if (ft < FEEST.leeft + .25) { L.color.setRGB(.75, .88, 1); L.intensity = 9 * Math.exp(-na * 6); L.position.copy(this.feestje.p.position); }
+      else { L.color.setRGB(1, .82, .5); L.intensity = 2.6 * Math.max(0, 1 - (ft - FEEST.leeft) / 2); L.position.copy(fk.g.localToWorld(new THREE.Vector3(Math.sin(ft * 3) * .8, PMID + .1, PY + .55))); }
+      fk.b.golf(ft - FEEST.leeft, ft - FEEST.leeft); if (ft > klap && ft < klap + .6) { const q = ft - klap, a = .022 * Math.exp(-q * 8); this.cam.position.y += Math.sin(q * 62) * a; this.cam.rotation.z = Math.sin(q * 48) * a * .35; }
+      beweegt = true; this.wakker = .4; this.r.shadowMap.needsUpdate = true;
+    } else { L.intensity = 0; if (this.feestNr) { this.kasten[this.feestNr - 1].b.golf(9); this.feestNr = null; } }
+    this.feestje.stoom.forEach((q, i) => { const st = ft - FEEST.leeft - i * .14; q.visible = !!fk && this.feestNr === 5 && st > 0 && st < 2; if (q.visible && fk) { q.position.copy(fk.g.localToWorld(new THREE.Vector3([-.18, .35, .98][i], PMID - .22, PY + .22))); q.material.uniforms.t.value = t * 3.2; q.material.uniforms.k.value = Math.sin(st / 2 * Math.PI) * 1.8; } });
+    if (this.bezet && !film && !this.zoom && this.dicht <= 0 && this.draai === null) { if (++this.rustig === 6) this.o.opRust(); } else this.rustig = 0;
     this.cam.updateMatrixWorld();
     let d: PaneelNr | null = null, kant: Kant = null;
-    if (this.actief && !this.zoom) { d = this.raak(new THREE.Vector2(0, 0)); if (nu) { const q = KAMER.panelen[nu], h = hoek(Math.atan2(-(q.x - p.x), q.y + p.z) - p.yaw), rand = Math.atan(Math.tan(this.cam.fov * rad / 2) * this.cam.aspect) - .12; if (Math.abs(h) > rand) kant = h > 0 ? "links" : "rechts"; } }
+    if (this.actief && !film && !this.zoom) { d = this.raak(new THREE.Vector2(0, 0)); if (nu) { const q = KAMER.panelen[nu], h = hoek(Math.atan2(-(q.x - p.x), q.y + p.z) - p.yaw), rand = Math.atan(Math.tan(this.cam.fov * rad / 2) * this.cam.aspect) - .12; if (Math.abs(h) > rand) kant = h > 0 ? "links" : "rechts"; } }
     if (d !== this.doel) { this.doel = d; this.o.opDoel(d); } if (kant !== this.kant) { this.kant = kant; this.o.opKant(kant); }
     this.r.render(this.s, this.cam); this.css.render(this.s, this.cam);
   }
@@ -181,5 +204,5 @@ export class Zaal {
     const f = Math.tan(20 * rad) * 2; this.ver = Math.max((PZ1 - PZ0) * 1.05 / f, PB * 1.03 / (f * this.cam.aspect)); this.wakker = 1; for (const q of this.kasten) q.b.hermeet();
     if (this.klaar) { this.cam.updateProjectionMatrix(); this.r.render(this.s, this.cam); this.css.render(this.s, this.cam); } }   // een nieuwe maat wist het beeld, dus meteen opnieuw tekenen
 
-  stop() { this.weg = true; cancelAnimationFrame(this.id); this.af.abort(); this.ro.disconnect(); for (const q of this.kasten) q.b.stop(); this.s.traverse((o) => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); (o.material as THREE.Material).dispose(); } }); this.r.dispose(); }
+  stop() { this.weg = true; this.letters.forEach((e) => e.remove()); cancelAnimationFrame(this.id); this.af.abort(); this.ro.disconnect(); for (const q of this.kasten) q.b.stop(); this.s.traverse((o) => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); (o.material as THREE.Material).dispose(); } }); this.r.dispose(); }
 }

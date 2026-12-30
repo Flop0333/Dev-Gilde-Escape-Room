@@ -30,7 +30,7 @@ Het spel noemt de kennisbank bewust nergens tot het eindscherm. Ploegen mogen ze
 
 ## Inklokken
 
-Bij de start pakt elke ploeg een kaart uit het rek en klokt in. Er zijn tien ploegen: De Kernsplijters, Halfwaardetijd, Kritieke Massa, Kernel Paniek, De Koude Herstart, Team Tsjerenkov, De Regelstaven, Nul Becquerel, Stack Overstroom en De Geigertikkers. Laptops weten niet van elkaar welke kaart al weg is, dus spreek de verdeling af. Daarna typt een telex de introductie. De klok loopt pas na *Neem de dienst over*. Een ploeg die al bezig was, kan haar dienst hervatten via dezelfde kaart.
+Bij de start pakt elke ploeg een kaart uit het rek en klokt in. Er zijn tien ploegen: De Kernsplijters, Halfwaardetijd, Kritieke Massa, Kernel Paniek, De Koude Herstart, Team Tsjerenkov, De Regelstaven, Nul Becquerel, Stack Overstroom en De Geigertikkers. Laptops weten niet van elkaar welke kaart al weg is, dus spreek de verdeling af. Daarna typt een telex in ongeveer 20 seconden de introductie; die is niet over te slaan. Pas als het hele bericht er staat, komt de rode knop *Neem de dienst over* uit de machine omhoog. Daarna volgt een binnenkomst van ruim 9 seconden, waarin Rode Ruis alle zes consoles overneemt. De letters die daarbij oplichten vormen samen het Russische woord voor hallo; het is geen aanwijzing. De ploeg kan dan nog niets doen. De klok begint pas te lopen als de kamer weer licht is en de ploeg voor paneel 01 staat. Een ploeg die al bezig was, kan haar dienst hervatten via dezelfde kaart.
 
 ## Sfeer per paneel
 
@@ -50,7 +50,7 @@ Het spel heeft geen geluid. De tekens op de muur zijn willekeurig en geen aanwij
 
 De speler staat midden in een ronde kamer. De panelen 01 tot en met 06 staan met de klok mee om je heen, dus draaien is genoeg. Opdracht, gegevens, knoppen, uitslag en hints van een puzzel staan allemaal op de console zelf. Statussen zet je om met tuimelschakelaars, keuzes maak je met drukknoppen en testen doe je met de grote schakelaar, die op elke console anders is.
 
-Na een goede oplossing speelt een korte animatie op het paneel. Daarna zoomt het beeld vanzelf uit en draait het naar het volgende paneel. Tot het beeld stilstaat reageert het spel niet op toetsen of klikken. Op paneel 06 verschijnt na de animatie het eindscherm. Na een foute poging is de testschakelaar 20 seconden geblokkeerd; de resterende tijd staat op de schakelaar en loopt door na verversen. Onvolledig invullen kost geen wachttijd.
+Na een goede oplossing wordt Rode Ruis van het paneel gezogen, komt de console tot leven en slaat er een stempel op met de ploegnaam en de tijd. Dat duurt bijna 5 seconden. Op paneel 06 kijkt het beeld daarbij de hele kamer rond en duurt het ruim 8 seconden; de eindtijd staat dan al stil. Het stempel blijft op elk hersteld paneel staan. Daarna zoomt het beeld vanzelf uit en draait het naar het volgende paneel. Tot het beeld stilstaat reageert het spel niet op toetsen of klikken. Op paneel 06 verschijnt daarna het eindscherm. Na een foute poging is de testschakelaar 20 seconden geblokkeerd; de resterende tijd staat op de schakelaar en loopt door na verversen. Onvolledig invullen kost geen wachttijd.
 
 - **Laptop:** sleep om rond te kijken of gebruik de pijltjes links en rechts. Klik op een paneel om in te zoomen, of druk op E. Met W, A, S en D loop je een paar passen. Esc zoomt weer uit.
 - **Telefoon of tablet:** sleep om rond te kijken en tik op een paneel. Met de knop linksonder loop je. Een geopend paneel vult daar het scherm en is te scrollen.

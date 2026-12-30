@@ -16,6 +16,8 @@ export interface Sessie {
   hints: Partial<Record<PaneelNr, number>>;
   /** Tot dit moment kan er na een foute poging niet opnieuw worden getest. */
   wachtTot: number;
+  /** Moment waarop elk paneel is hersteld, voor het stempel op de console. */
+  hersteld?: Partial<Record<PaneelNr, number>>;
   /** Gekozen ploeg, zie ploegen.ts. */
   ploeg?: string;
   /** Dev mode: antwoorden invullen en wachttijden overslaan. */
@@ -51,8 +53,8 @@ export function test(s: Sessie, nr: PaneelNr, nu: number): { sessie: Sessie; uit
       return { sessie: uitslag.goed ? { ...s, dienstkaart: true } : fout(uitslag), uitslag };
     }
     const uitslag = toetsCode(i[6].code);
-    return { sessie: uitslag.goed ? { ...s, opgelost: 6, eind: nu } : fout(uitslag), uitslag };
+    return { sessie: uitslag.goed ? { ...s, opgelost: 6, eind: nu, hersteld: { ...s.hersteld, 6: nu } } : fout(uitslag), uitslag };
   }
   const uitslag = nr === 1 ? toetsSql(i[1]) : nr === 2 ? toetsApi(i[2]) : nr === 3 ? toetsFirewall(i[3]) : nr === 4 ? toetsSonar(i[4]) : toetsMeter(i[5]);
-  return { sessie: uitslag.goed ? { ...s, opgelost: nr } : fout(uitslag), uitslag };
+  return { sessie: uitslag.goed ? { ...s, opgelost: nr, hersteld: { ...s.hersteld, [nr]: nu } } : fout(uitslag), uitslag };
 }

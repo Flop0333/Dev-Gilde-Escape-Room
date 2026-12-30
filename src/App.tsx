@@ -32,7 +32,7 @@ export function App() {
   const spelleider = useHash() === "#spelleider";
   const [sessie, zetSessie] = useState<Sessie | null>(huidige);
   const [open, zetOpen] = useState<PaneelNr | null>(() => (huidige()?.eind ? 6 : null));
-  const [reset, zetReset] = useState(false), [fris, zetFris] = useState(false);   // fris: de lampen springen aan als de dienst begint
+  const [reset, zetReset] = useState(false), [intro, zetIntro] = useState(false);   // intro: de binnenkomst in de kamer, waarbij de speler alleen kijkt
   const [kamerUit, zetKamerUit] = useState(false), [krap, zetKrap] = useState(false), vloer = useRef<HTMLElement>(null), stage = useRef<HTMLDivElement>(null);
   const [wijs, zetWijs] = useState<{ nr: PaneelNr } | null>(null), opener = useRef<HTMLElement | null>(null);
   const ref = useRef(sessie); ref.current = sessie;
@@ -41,7 +41,11 @@ export function App() {
   const [feest, zetFeest] = useState<PaneelNr | null>(null), [bezet, zetBezet] = useState(false), bezetRef = useRef(false), naRust = useRef<(() => void) | null>(null);
   const vrij = useCallback(() => { if (!naRust.current) return; const f = naRust.current; naRust.current = null; bezetRef.current = false; zetBezet(false); requestAnimationFrame(f); }, []);
 
+  useEffect(() => { if (intro && kamerUit) vrij(); }, [intro, kamerUit, vrij]);
+
   const wijzig = useCallback((s: Sessie) => { ref.current = s; bewaar(s); zetSessie(s); }, []);
+  /** De binnenkomst: niets reageert, en de klok begint pas te lopen als je voor paneel 01 staat. */
+  const betreed = () => { bezetRef.current = true; zetBezet(true); zetIntro(true); naRust.current = () => { zetIntro(false); if (ref.current) wijzig({ ...ref.current, start: Date.now() }); }; };
   const begin = (s: Sessie) => { koppel(s.id); wijzig(s); if (s.eind) zetOpen(6); };
 
   // Zelfde sessie open in een ander tabblad: neem de voortgang over.
@@ -79,9 +83,9 @@ export function App() {
   const bezig = sessie && open && open > opgelost ? { s: sessie, nr: open } : null;
 
   return (
-    <div inert={bezet} data-bezet={bezet} className={`app ${sessie ? (fris ? "app--fris" : "") : "app--start"} ${open ? "app--paneel" : ""}`}>
+    <div inert={bezet} data-bezet={bezet} className={`app ${sessie ? (intro ? "app--intro" : "") : "app--start"} ${open ? "app--paneel" : ""}`}>
       {sessie && <header className="balk">
-        <h1 className="merk">{sessie.dev ? "Dev mode" : ploegVan(sessie.ploeg)?.naam ?? "Controlekamer 1977"}</h1>
+        <h1 className="merk">{ploegVan(sessie.ploeg)?.naam ?? "Controlekamer 1977"}{sessie.dev && ", dev mode"}</h1>
           <div className="voortgang">
             <span className="voortgang__lampen" aria-hidden="true">{PANELEN.map((p) => <i key={p.nr} data-status={statusVanPaneel(p.nr, opgelost)} />)}</span>
             <span data-testid="voortgang">{opgelost} van 6 panelen opgelost</span>
@@ -99,11 +103,11 @@ export function App() {
       </header>}
 
       <main ref={vloer} className={`vloer ${kamerUit && sessie && !open ? "vloer--lijst" : ""}`}>
-        <Kamer sessieId={sessie?.id ?? null} opgelost={opgelost} houders={HOUDERS} hosts={HOSTS} pauze={reset} verborgen={kamerUit && !!sessie} zoom={open} wijs={wijs} feest={feest} bezet={bezet} opRust={vrij} kies={kies} opFout={() => zetKamerUit(true)} />
+        <Kamer sessieId={sessie?.id ?? null} opgelost={opgelost} houders={HOUDERS} hosts={HOSTS} pauze={reset} verborgen={kamerUit && !!sessie} zoom={open} wijs={wijs} feest={feest} bezet={bezet} intro={intro} opRust={vrij} kies={kies} opFout={() => zetKamerUit(true)} />
         {sessie && PANELEN.map(({ nr }) => <Plaat key={sessie.id + nr} nr={nr} host={HOSTS[nr]} open={open === nr} sessie={sessie} wijzig={wijzig} toets={toets} vier={vier} sluit={sluit} />)}
         <div ref={stage} className="stage" hidden={!open || !vlak} />
         {sessie && kamerUit && !open && <Lijst opgelost={opgelost} kies={kies} />}
-        {!sessie && <Start hervat={openSessies()} begin={(p) => { zetFris(true); begin(nieuweSessie(nieuweCode(), Date.now(), p ? { ploeg: p.id } : { dev: true })); }} kies={begin} />}
+        {!sessie && <Start hervat={openSessies()} begin={(p, dev) => { begin(nieuweSessie(nieuweCode(), Date.now(), { ploeg: p.id, dev })); if (!kamerUit && !matchMedia("(prefers-reduced-motion: reduce)").matches) betreed(); }} kies={begin} />}
       </main>
 
       {sessie && <footer className="ticker">
@@ -116,7 +120,7 @@ export function App() {
         <p>Alle herstelde panelen, invoer en speeltijd worden gewist en jullie kiezen opnieuw een ploeg. Dit kan niet ongedaan gemaakt worden.</p>
         <div className="rij">
           <button className="knop knop--groot" onClick={() => zetReset(false)}>Verder spelen</button>
-          <button className="knop knop--groot knop--gevaar" onClick={() => { verwijder(sessie.id); ref.current = null; zetSessie(null); zetOpen(null); zetReset(false); zetFris(false); }}>Wis en begin opnieuw</button>
+          <button className="knop knop--groot knop--gevaar" onClick={() => { verwijder(sessie.id); ref.current = null; zetSessie(null); zetOpen(null); zetReset(false); }}>Wis en begin opnieuw</button>
         </div>
       </Dialoog>}
     </div>

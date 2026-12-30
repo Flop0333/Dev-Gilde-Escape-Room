@@ -2,7 +2,7 @@ import type { PaneelNr } from "./spel/panelen";
 import type { Sessie } from "./spel/sessie";
 import type { Invoer } from "./spel/validatie";
 
-/** Aan bij `npm run dev` en in de prototype-link (VITE_ONTWIKKEL=1). Ontbreekt volledig in de gewone productiebuild. */
+/** Dev mode is te kiezen bij `npm run dev` en in de prototype-link (VITE_ONTWIKKEL=1). Ontbreekt volledig in de gewone productiebuild. */
 export const ONTWIKKEL = import.meta.env.DEV || import.meta.env.VITE_ONTWIKKEL === "1";
 
 /** De juiste invoer per paneel. Paneel 06 vult per stap alleen wat op dat moment bedienbaar is. */

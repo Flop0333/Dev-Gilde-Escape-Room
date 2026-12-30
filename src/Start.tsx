@@ -4,19 +4,19 @@ import { PLOEGEN, type Ploeg } from "./spel/ploegen";
 import type { Sessie } from "./spel/sessie";
 import { telex } from "./telex";
 
-interface Props { hervat: Sessie[]; begin: (ploeg: Ploeg | null) => void; kies: (s: Sessie) => void }
+interface Props { hervat: Sessie[]; begin: (ploeg: Ploeg, dev: boolean) => void; kies: (s: Sessie) => void }
 const rustig = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const tijd = (d: Date) => d.toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" });
 
 /** De opstart: prik in met de kaart van je ploeg en lees het bericht dat de telex voor jullie uitspuugt. */
 export function Start({ hervat, begin, kies }: Props) {
-  const [ploeg, zetPloeg] = useState<Ploeg | null>(null), [stap, zetStap] = useState<"kiezen" | "prikken" | "telex">("kiezen"), timers = useRef<number[]>([]);
+  const [ploeg, zetPloeg] = useState<Ploeg | null>(null), [stap, zetStap] = useState<"kiezen" | "prikken" | "telex">("kiezen"), timers = useRef<number[]>([]), [dev, zetDev] = useState(false);
   const straks = (f: () => void, ms: number) => timers.current.push(window.setTimeout(f, rustig() ? 0 : ms));
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
   const lopend = (p: Ploeg) => hervat.find((s) => !s.dev && s.ploeg === p.id);
-  const prik = (p: Ploeg) => { zetPloeg(p); zetStap("prikken"); if (!lopend(p)) straks(() => zetStap("telex"), 2700); };
-  if (stap === "telex" && ploeg) return <Telex ploeg={ploeg} start={() => begin(ploeg)} terug={() => { zetStap("kiezen"); zetPloeg(null); }} />;
-  const vorige = ploeg && lopend(ploeg);
+  const prik = (p: Ploeg, alsDev = false) => { zetDev(alsDev); zetPloeg(p); zetStap("prikken"); if (alsDev || !lopend(p)) straks(() => zetStap("telex"), 2700); };
+  if (stap === "telex" && ploeg) return <Telex ploeg={ploeg} start={() => begin(ploeg, dev)} />;
+  const vorige = ploeg && !dev && lopend(ploeg);
   return <section className="prik" data-stap={stap} aria-labelledby="start-kop">
     <header className="prik__kop"><h1 id="start-kop">Controlekamer 1977</h1><p>Nachtdienst. Pak de kaart van jullie ploeg en klok in.</p></header>
     <div className="rek" role="group" aria-label="Ploegen" inert={stap !== "kiezen"}>
@@ -32,7 +32,7 @@ export function Start({ hervat, begin, kies }: Props) {
       <div className="klokkast__onder">
         {vorige ? <div className="klokkast__keuze"><button className="druk druk--groen" autoFocus onClick={() => kies(vorige)}>Hervat dienst, {vorige.opgelost} van 6</button><button className="druk" onClick={() => zetStap("telex")}>Nieuwe dienst</button><button className="druk druk--klein" onClick={() => { zetStap("kiezen"); zetPloeg(null); }}>Andere kaart</button></div>
           : <p className="klokkast__regel" role="status">{ploeg ? `${ploeg.naam} klokt in` : "Steek kaart in"}</p>}
-        {ONTWIKKEL && !vorige && <button className="sleutel" disabled={stap !== "kiezen"} onClick={(e) => { e.currentTarget.dataset.om = "true"; zetStap("prikken"); straks(() => begin(null), 750); }}>
+        {ONTWIKKEL && !vorige && <button className="sleutel" disabled={stap !== "kiezen"} data-om={dev} onClick={() => { zetDev(true); straks(() => prik(PLOEGEN[0], true), 550); }}>
           <svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="35" className="sleutel__rand" /><circle cx="40" cy="40" r="25" className="sleutel__slot" /><g className="sleutel__baard"><rect x="35" y="6" width="10" height="44" rx="3" /><circle cx="40" cy="14" r="12" /><circle cx="40" cy="11" r="4" className="sleutel__oog" /></g></svg><span><b>Dev mode</b>Onderhoudssleutel</span></button>}
       </div>
     </div>
@@ -54,14 +54,18 @@ function Klokplaat() {
   </svg>;
 }
 
+const Toetsen = ({ n, van }: { n: number; van: number }) => <div className="telex__toetsen" aria-hidden="true">{Array.from({ length: 15 }, (_, i) => <i key={i} data-neer={n >= 0 && Math.floor(n * .8) * 7 % 30 === i + van} />)}</div>;
+
 const CYR = "АБВГДЖЗИКЛПФЦЧШЩЫЭЮЯ";
 /** De telex typt het bericht. Halverwege breekt Rode Ruis in: rode letters rollen van cyrillisch naar leesbaar. */
-function Telex({ ploeg, start, terug }: { ploeg: Ploeg; start: () => void; terug: () => void }) {
+function Telex({ ploeg, start }: { ploeg: Ploeg; start: () => void }) {
   const regels = useMemo(() => telex(ploeg.naam), [ploeg]), totaal = useMemo(() => regels.reduce((s, r) => s + r.t.length + (r.pauze ?? 6), 0), [regels]);
-  const [n, zetN] = useState(() => (rustig() ? 1e6 : 0)), rol = useRef<HTMLDivElement>(null), klaar = n >= totaal + 14, knop = useRef<HTMLButtonElement>(null);
+  const [n, zetN] = useState(() => (rustig() ? 1e6 : 0)), rol = useRef<HTMLDivElement>(null), klaar = n >= totaal + 14, kop = useRef<HTMLHeadingElement>(null), knop = useRef<HTMLButtonElement>(null), [weg, zetWeg] = useState(false);
   useEffect(() => { if (klaar) return; let vorig = performance.now(); const t = setInterval(() => { const nu = performance.now(), d = nu - vorig; vorig = nu; zetN((x) => x + d * .042); }, 33); return () => clearInterval(t); }, [klaar]);
   useEffect(() => { const r = rol.current; if (r) r.scrollTop = r.scrollHeight; }, [n]);
-  useEffect(() => { knop.current?.focus({ preventScroll: true }); }, []);
+  useEffect(() => { (klaar ? knop : kop).current?.focus({ preventScroll: true }); }, [klaar]);
+  // De knop gaat diep in de kast, het beeld wordt zwart en dan begint de binnenkomst.
+  const startRef = useRef(start); startRef.current = start; useEffect(() => { if (!weg) return; const t = setTimeout(() => startRef.current(), rustig() ? 0 : 620); return () => clearTimeout(t); }, [weg]);
   let over = Math.floor(n), inbraak = false;
   const zicht = regels.map((r, i) => {
     const op = over; over -= r.t.length + (r.pauze ?? 6); if (op <= 0) return null; const bezig = op < r.t.length + (r.pauze ?? 6); if (r.rood && bezig) inbraak = true;
@@ -69,17 +73,23 @@ function Telex({ ploeg, start, terug }: { ploeg: Ploeg; start: () => void; terug
     const tekst = !r.rood ? r.t.slice(0, op) : [...r.t].slice(0, op).map((c, k) => (op - k > 13 || c === " " ? c : CYR[(k * 7 + Math.floor(n / 2) + i) % CYR.length])).join("");
     return <p key={i} data-soort={r.rood ? "rood" : r.kop ? "kop" : undefined}>{tekst}{bezig && op <= r.t.length && <i className="cursor" />}{r.t === "" && " "}</p>;
   });
-  return <section className="telex" data-inbraak={inbraak} aria-labelledby="telex-kop">
-    <h1 id="telex-kop" className="onzichtbaar">Telex voor {ploeg.naam}</h1><div className="onzichtbaar">{regels.map((r, i) => r.t && <p key={i}>{r.t}</p>)}</div>
+  return <section className="telex" data-inbraak={inbraak} data-klaar={klaar} data-weg={weg} aria-labelledby="telex-kop">
+    <h1 id="telex-kop" ref={kop} tabIndex={-1} className="onzichtbaar">Telex voor {ploeg.naam}</h1><div className="onzichtbaar">{regels.map((r, i) => r.t && <p key={i}>{r.t}</p>)}</div>
     <div className="telex__papier" ref={rol} aria-hidden="true"><div>{zicht}</div></div>
     <div className="telex__kast">
       <div className="telex__rol" aria-hidden="true"><i data-loopt={!klaar} style={{ "--x": `${(n * 1.9) % 96}%` } as CSSProperties} /></div>
       <div className="telex__voor">
         <p className="telex__lampen" aria-hidden="true"><i data-aan={!klaar && !inbraak} />Ontvangst <i data-aan={inbraak} className="rood" />Storing op de lijn</p>
-        <button className="druk" onClick={terug}>Andere ploeg</button>
-        <button ref={knop} className="druk druk--groen druk--groot" onClick={() => (klaar ? start() : zetN(1e6))}>{klaar ? "Neem de dienst over" : "Doorspoelen"}</button>
       </div>
-      <div className="telex__toetsen" aria-hidden="true">{Array.from({ length: 30 }, (_, i) => <i key={i} data-neer={!klaar && Math.floor(n * .8) * 7 % 30 === i} />)}</div>
+      <div className="telex__bord">
+        <Toetsen n={klaar ? -1 : n} van={0} />
+        {/* onder het luik zit de knop; hij komt pas omhoog als het hele bericht er staat */}
+        <div className="schacht">
+          {klaar && <><i className="schacht__stralen" aria-hidden="true" /><button ref={knop} className="dienstknop" disabled={weg} onClick={() => zetWeg(true)}><span>Neem de dienst over</span></button></>}
+          <i className="schacht__deur" aria-hidden="true" /><i className="schacht__deur" aria-hidden="true" />
+        </div>
+        <Toetsen n={klaar ? -1 : n} van={15} />
+      </div>
     </div>
   </section>;
 }

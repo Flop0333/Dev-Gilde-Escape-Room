@@ -100,10 +100,13 @@ export function maakEffecten(s: THREE.Scene, ruis: THREE.Texture) {
 /** Plekken op de vloer waar bij brand extra vlammen staan. */
 export const VLOERVUUR = HOEKEN.map((h) => new THREE.Vector3(h.x * 3.45, 0, h.y * 3.45));
 
-/** Vonkenregen en groen licht bij een geslaagde test. */
+/** Tijdlijn van de succesanimatie in seconden. `rondje` komt er op paneel 06 bij, voor het rondje langs alle consoles. */
+export const FEEST = { vonk: 1.08, leeft: 1.3, stempel: 3.2, klap: 3.42, eind: 4.7, rondje: 3.5 };
+
+/** Vonkenregen, licht en stoom bij een geslaagde test. */
 export function maakFeest(s: THREE.Scene) {
   const N = 130, v = new Float32Array(N * 3), z = new Float32Array(N); for (let i = 0; i < N; i++) { const h = Math.random() * 6.283, k = .35 + Math.random() * 1.1; v.set([Math.cos(h) * k * 1.3, Math.sin(h) * k + .75, .15 + Math.random() * .7], i * 3); z[i] = Math.random(); }
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(v, 3)); g.setAttribute("z", new THREE.BufferAttribute(z, 1));
-  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { t: { value: 0 } }, vertexShader: "attribute float z; uniform float t; varying float k, c; void main(){ float q = max(0., t - z * .25); c = z; k = smoothstep(0., .05, q) * smoothstep(1.1 + z, .3, q); vec4 p = modelViewMatrix * vec4(position * (1. - exp(-q * 2.2)) * .85 + vec3(0., -1.1 * q * q, 0.), 1.); gl_Position = projectionMatrix * p; gl_PointSize = (9. + 12. * z) / max(.3, -p.z); }", fragmentShader: "varying float k, c; void main(){ float d = length(gl_PointCoord - .5) * 2.; gl_FragColor = vec4(mix(vec3(.25, 1.5, .55), vec3(1.6, 1.3, .5), step(.6, c)) * smoothstep(1., .1, d) * k, 1.); }" });
-  const p = new THREE.Points(g, m), licht = new THREE.PointLight(0x35ff8a, 0, 3.2, 1.4); p.frustumCulled = false; p.visible = false; s.add(p, licht); return { p, licht, zet(t: number) { p.visible = t < 2.6; m.uniforms.t.value = t; } };
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { t: { value: 0 } }, vertexShader: "attribute float z; uniform float t; varying float k, c; void main(){ float q = max(0., t - z * .25); c = z; k = smoothstep(0., .05, q) * smoothstep(1.1 + z, .3, q); vec4 p = modelViewMatrix * vec4(position * (1. - exp(-q * 2.2)) * .85 + vec3(0., -1.1 * q * q, 0.), 1.); gl_Position = projectionMatrix * p; gl_PointSize = (9. + 12. * z) / max(.3, -p.z); }", fragmentShader: "varying float k, c; void main(){ float d = length(gl_PointCoord - .5) * 2.; gl_FragColor = vec4(mix(vec3(2., .42, .10), vec3(1.7, 1.5, 1.1), step(.6, c)) * smoothstep(1., .1, d) * k, 1.); }" });
+  const p = new THREE.Points(g, m), licht = new THREE.PointLight(0xffffff, 0, 3.4, 1.4), stoom = [0, 1, 2].map((i) => { const q = vlak(WALM, [.75, 1.15], THREE.NormalBlending); q.material.uniforms.z.value = i * 9.3; (q.material.uniforms.kl.value as THREE.Color).setRGB(.72, .78, .76); q.renderOrder = 6; q.visible = false; s.add(q); return q; }); p.frustumCulled = false; p.visible = false; s.add(p, licht); return { p, licht, stoom, zet(t: number) { p.visible = t > 0 && t < 2.6; m.uniforms.t.value = t; } };
 }

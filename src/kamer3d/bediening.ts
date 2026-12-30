@@ -23,7 +23,7 @@ const net = (geo: THREE.BufferGeometry, mat: THREE.Material, x = 0, y = 0, z = 0
 const rol = (r: number, h: number, mat: THREE.Material, n = 24, r2 = r) => { const m = net(new THREE.CylinderGeometry(r, r2, h, n), mat); return m; };
 const staand = (m: THREE.Mesh) => { m.rotation.x = Math.PI / 2; return m; };
 
-interface Stand { aan: boolean; uit: boolean; boven: boolean; druk: boolean }
+interface Stand { aan: boolean; uit: boolean; boven: boolean; druk: boolean; gier?: boolean }
 interface Ding { g: THREE.Group; diepte: number; zet: (s: Stand, dt: number) => boolean }
 /** Beweegt `van` naar `naar`; geeft de nieuwe waarde. */
 const naar = (van: number, doel: number, stap: number) => (Math.abs(doel - van) <= stap ? doel : van + Math.sign(doel - van) * stap);
@@ -111,7 +111,7 @@ const RUST = matchMedia("(prefers-reduced-motion: reduce)");
 function spoel(b: number): Ding {
   const g = new THREE.Group(), r = b / 2, d = new THREE.Group(); const s = new THREE.Shape(); s.absarc(0, 0, r, 0, Math.PI * 2, false); for (let i = 0; i < 3; i++) { const a = i * Math.PI * 2 / 3, p = new THREE.Path(); p.absellipse(Math.cos(a) * r * .56, Math.sin(a) * r * .56, r * .30, r * .24, 0, Math.PI * 2, true, a); s.holes.push(p); }
   g.add(staand(rol(r * .80, .02, std(0x2a1409, .55), 40))); d.add(net(new THREE.ExtrudeGeometry(s, { depth: .005, bevelEnabled: true, bevelSize: .002, bevelThickness: .002, bevelSegments: 2, curveSegments: 40 }), chroom, 0, 0, .014), staand(rol(r * .2, .03, messing, 6))); d.children[1].position.z = .024; g.add(d);
-  return { g, diepte: .02, zet(st, dt) { const loopt = dt < 1 && !RUST.matches; if (loopt) d.rotation.z -= dt * (st.aan ? 2.6 : .5); return loopt; } };
+  return { g, diepte: .02, zet(st, dt) { const loopt = dt < 1 && !RUST.matches; if (loopt) d.rotation.z -= dt * (st.gier ? 19 : st.aan ? 2.6 : .5); return loopt; } };
 }
 function stoplicht(b: number, h: number): Ding {
   const g = new THREE.Group(), r = Math.min(b * .34, h * .19), m = [std(0x3a0804, .2, 0, { emissive: 0xff2008 }), std(0x04200e, .2, 0, { emissive: 0x10e060 })]; g.add(net(blok(b, h, .05, .02), blauw, 0, 0, .025)); let v = 0;
@@ -124,11 +124,13 @@ function jack(b: number): Ding {
 }
 /** Patchkabel tussen de gekozen bron en bestemming. */
 class Kabel {
-  readonly g = new THREE.Group(); private sleutel = "";
+  readonly g = new THREE.Group(); private sleutel = ""; private lijn: THREE.Curve<THREE.Vector3> | null = null; private licht = new THREE.Mesh(new THREE.SphereGeometry(.024, 16, 12), new THREE.MeshBasicMaterial({ color: 0xbff4ff, toneMapped: false }));
+  /** Lichtpuls door de kabel, f van 0 tot 1; negatief is uit. */
+  puls(f: number) { this.licht.visible = f >= 0 && !!this.lijn; if (this.licht.visible) this.licht.position.copy(this.lijn!.getPoint(f)); if (this.licht.parent !== this.g) this.g.add(this.licht); }
   zet(a: THREE.Vector3 | null, b: THREE.Vector3 | null) {
-    const k = [a, b].map((v) => (v ? `${v.x.toFixed(3)},${v.y.toFixed(3)}` : "-")).join(); if (k === this.sleutel) return false; this.sleutel = k; this.g.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry.dispose(); }); this.g.clear(); if (!a && !b) return true;
+    const k = [a, b].map((v) => (v ? `${v.x.toFixed(3)},${v.y.toFixed(3)}` : "-")).join(); if (k === this.sleutel) return false; this.sleutel = k; this.g.traverse((o) => { if (o instanceof THREE.Mesh && o !== this.licht) o.geometry.dispose(); }); this.g.clear(); this.lijn = null; if (!a && !b) return true;
     const van = a ?? new THREE.Vector3(b!.x - .30, b!.y - .02, .05), tot = b ?? new THREE.Vector3(a!.x + .24, a!.y - .10, .05), p = (v: THREE.Vector3, z: number) => new THREE.Vector3(v.x, v.y, z), mid = van.clone().add(tot).multiplyScalar(.5); mid.y -= .035; mid.z = .12;
-    this.g.add(net(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([p(van, .05), p(van, .09), p(van.clone().lerp(tot, .12), .125), mid, p(tot.clone().lerp(van, .12), .125), p(tot, .09), p(tot, .05)], false, "centripetal"), 48, .011, 10), std(0xf07a12, .45)));
+    this.lijn = new THREE.CatmullRomCurve3([p(van, .05), p(van, .09), p(van.clone().lerp(tot, .12), .125), mid, p(tot.clone().lerp(van, .12), .125), p(tot, .09), p(tot, .05)], false, "centripetal"); this.g.add(net(new THREE.TubeGeometry(this.lijn, 48, .011, 10), std(0xf07a12, .45)));
     for (const [v, vast] of [[van, a], [tot, b]] as const) if (vast) { const q = staand(rol(.02, .07, zwart, 16)); q.position.set(v.x, v.y, .06); this.g.add(q, staand(rol(.0225, .012, chroom, 16))); this.g.children.at(-1)!.position.set(v.x, v.y, .036); } return true;
   }
 }
@@ -214,11 +216,15 @@ export class Bediening {
     }
     for (const [el, q] of this.dingen) if (!gezien.has(el)) { this.g.remove(q.d.g); this.dingen.delete(el); }
   }
-  private stand(el: HTMLElement, live: boolean): Stand { const l = live ? el.closest("label, button") ?? el : el; return { aan: el.dataset.aan === "true", uit: !!el.closest("fieldset:disabled, :disabled, [aria-disabled=true]"), boven: live && l.matches(":hover"), druk: live && l.matches(":active") }; }
+  private stand(el: HTMLElement, live: boolean): Stand { const l = live ? el.closest("label, button") ?? el : el; return { aan: el.dataset.aan === "true", gier: el.dataset.gier === "true", uit: !!el.closest("fieldset:disabled, :disabled, [aria-disabled=true]"), boven: live && l.matches(":hover"), druk: live && l.matches(":active") }; }
   /** Plek van de testschakelaar op de console. */
   hendelPlek() { const p = new THREE.Vector3(0, PMID, PY + .1); for (const [el, { d }] of this.dingen) if (el.dataset.k === "hefboom") p.set(d.g.position.x, d.g.position.y, PY + .12); return p; }
   /** Golf vanuit de testschakelaar: elk onderdeel springt even op. */
-  golf(t: number) { const h = this.hendelPlek(); for (const [el, { d }] of this.dingen) { if (el.dataset.k === "hefboom") continue; const q = t * 2.2 - Math.hypot(d.g.position.x - h.x, d.g.position.y - h.y); d.g.position.z = q > 0 && q < .9 ? Math.sin(q / .9 * Math.PI) * .045 : 0; } }
+  golf(t: number, sinds = 9) {
+    this.kabel.puls(this.nr === 3 && sinds > 0 && sinds < 1.8 ? (sinds / .6) % 1 : -1);
+    for (const [el, { d }] of this.dingen) if (el.dataset.k === "hefboom") d.g.rotation.z = this.nr === 3 && sinds > 0 && sinds < 1.7 ? Math.sin(sinds * 75) * .013 * (1 - sinds / 1.7) : 0; const h = this.hendelPlek(); for (const [el, { d }] of this.dingen) { if (el.dataset.k === "hefboom") continue; const q = t * 2.2 - Math.hypot(d.g.position.x - h.x, d.g.position.y - h.y); d.g.position.z = q > 0 && q < .9 ? Math.sin(q / .9 * Math.PI) * .045 : 0; } }
+  /** Het rolluik rammelt na een klap; t is de tijd sinds de klap. */
+  rammel(t: number) { const a = t < 1 ? .03 * Math.exp(-t * 6) : 0; this.luik.position.z = Math.sin(t * 80) * a; this.luik.rotation.z = Math.sin(t * 63) * a * .25; }
   hermeet() { this.vuil = true; }
   /** Geeft terug of er iets beweegt, zodat schaduw en beeld alleen dan opnieuw worden getekend. */
   zet(dt: number, stil: boolean, live: boolean, ver: number): boolean {

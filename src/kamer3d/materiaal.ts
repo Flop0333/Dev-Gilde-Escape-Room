@@ -27,7 +27,7 @@ const FRAG = `
 varying vec3 vP; varying vec3 vN; varying vec2 vU; varying vec2 vL; varying vec3 vLicht;
 uniform vec3 kleur; uniform float glans;
 uniform sampler2D ruis, lichtkaart, kaart, kaart2; uniform vec3 schaal;
-uniform float kalm[6]; uniform vec2 plek[6]; uniform float puls, flakker, alarmK, vuurK, stroom, ziek, bundel, water, code, flits; uniform vec3 tlK, amb, flitsPlek; uniform sampler2D tekens;
+uniform float kalm[6]; uniform vec2 plek[6]; uniform float puls, flakker, alarmK, vuurK, stroom, ziek, bundel, water, code, flits; uniform vec3 tlK, amb, flitsPlek, flitsKleur; uniform sampler2D tekens;
 uniform vec3 lampCrisis, lampKalm; uniform float lampPuls, tijd;
 uniform vec3 mist, reactor; uniform float dicht; uniform vec3 spot; uniform float spotAan;
 float korrel(vec3 p, vec3 n){ vec3 a = abs(n); return a.y > .6 ? texture2D(ruis, p.xz).r : a.x > a.z ? texture2D(ruis, p.zy).r : texture2D(ruis, p.xy).r; }
@@ -52,7 +52,7 @@ void main(){
   float sp = spotAan * smoothstep(2., .6, length(vP.xz - spot.xz)) * smoothstep(3.2, 1.6, vP.y);
   vec3 ven = vec3(.45, 1.7, 4.4) - vP; float vl = dot(ven, ven); vec3 gloed = reactor * max(0., dot(normalize(ven), N) * .5 + .5) * smoothstep(0., .5, normalize(ven).z) * 1.5 / (vl + 2.);
   vec3 L = gloed + tl + alarm + vuur + amb + sp * vec3(1.1, .92, .6) * (.35 + .65 * max(N.y, 0.) + .35 * abs(dot(N, V)));
-  if (flits > .001) { vec3 d = flitsPlek - vP; float q = dot(d, d); L += vec3(.40, .75, 1.7) * flits * .55 * (max(dot(normalize(d), N), 0.) * 2.4 + .3) / (q * .7 + .35); }
+  if (flits > .001) { vec3 d = flitsPlek - vP; float q = dot(d, d); L += flitsKleur * flits * .55 * (max(dot(normalize(d), N), 0.) * 2.4 + .3) / (q * .7 + .35); }
   if (water > .001) { vec2 w = (abs(N.y) > .6 ? vP.xz : vec2(atan(vP.z, vP.x) * 3.6, vP.y)) * 1.15; float s1 = texture2D(ruis, w * .42 + vec2(tijd * .035, tijd * .02)).r, s2 = texture2D(ruis, w * .42 * 1.2 - vec2(tijd * .03, -tijd * .025)).r; float c = smoothstep(.055, .0, abs(s1 - s2)); L += water * c * vec3(.12, .62, .60) * smoothstep(3.9, .2, vP.y); }
   vec3 a = kleur;
   #ifdef KAART
@@ -117,7 +117,7 @@ export type Gedeeld = ReturnType<typeof gedeeld>;
 export function gedeeld(lichtkaart: THREE.Texture, schaal: number[], plek: THREE.Vector2[]) {
   return {
     ruis: { value: ruisTextuur() }, lichtkaart: { value: lichtkaart }, schaal: { value: new THREE.Vector3(...schaal) }, plek: { value: plek }, kalm: { value: [0, 0, 0, 0, 0, 0] },
-    spot: { value: new THREE.Vector3() }, spotAan: { value: 0 }, alarmK: { value: 0 }, vuurK: { value: 0 }, stroom: { value: 1 }, ziek: { value: 0 }, bundel: { value: 0 }, water: { value: 0 }, code: { value: 0 }, flits: { value: 0 }, flitsPlek: { value: new THREE.Vector3() }, tlK: { value: new THREE.Vector3() }, amb: { value: new THREE.Vector3() }, tekens: { value: tekens() }, tijd: { value: 0 }, puls: { value: 1 }, flakker: { value: 1 }, mist: { value: new THREE.Color() }, reactor: { value: new THREE.Color() }, dicht: { value: .04 },
+    spot: { value: new THREE.Vector3() }, spotAan: { value: 0 }, alarmK: { value: 0 }, vuurK: { value: 0 }, stroom: { value: 1 }, ziek: { value: 0 }, bundel: { value: 0 }, water: { value: 0 }, code: { value: 0 }, flits: { value: 0 }, flitsPlek: { value: new THREE.Vector3() }, flitsKleur: { value: new THREE.Vector3(.40, .75, 1.7) }, tlK: { value: new THREE.Vector3() }, amb: { value: new THREE.Vector3() }, tekens: { value: tekens() }, tijd: { value: 0 }, puls: { value: 1 }, flakker: { value: 1 }, mist: { value: new THREE.Color() }, reactor: { value: new THREE.Color() }, dicht: { value: .04 },
   };
 }
 
