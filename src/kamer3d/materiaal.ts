@@ -5,6 +5,7 @@ const VERF: Record<string, { k: [number, number, number]; glans?: number; metaal
   olijf: { k: [.20, .30, .27], glans: .3 }, groen: { k: [.40, .47, .41], glans: .3 }, beige: { k: [.58, .54, .43], glans: .3 }, donker: { k: [.035, .037, .033], glans: .2 },
   staal: { k: [.42, .42, .40], glans: .5, metaal: true }, chroom: { k: [.62, .62, .6], glans: .9, metaal: true }, bakeliet: { k: [.02, .018, .016], glans: .5 }, glas: { k: [.008, .012, .009], glans: .8 },
   muur: { k: [.50, .52, .45], soort: "MUUR" }, vloer: { k: [.20, .22, .20], glans: .55, soort: "VLOER" }, plafond: { k: [.36, .37, .33] }, rood: { k: [.42, .03, .02], glans: .5 }, plaat: { k: [.62, .58, .44], glans: .2 },
+  messing: { k: [.62, .40, .13], glans: .8, metaal: true }, koper: { k: [.62, .27, .12], glans: .8, metaal: true }, noten: { k: [.20, .095, .04], glans: .35, soort: "HOUT" }, staalblauw: { k: [.13, .21, .29], glans: .4 }, wit: { k: [.66, .68, .66], glans: .35 }, petrol: { k: [.04, .17, .18], glans: .5 }, antraciet: { k: [.07, .075, .08], glans: .4 }, geel: { k: [.70, .42, .02], glans: .4 },
   hout: { k: [.14, .075, .035], glans: .3 }, leer: { k: [.05, .028, .018], glans: .2 }, beton: { k: [.30, .29, .25] }, buisblauw: { k: [.05, .15, .21], glans: .4 }, buisrood: { k: [.33, .07, .04], glans: .4 },
 };
 /** Lampjes en buizen: kleur tijdens de crisis en kleur in een rustige zone. */
@@ -66,6 +67,8 @@ void main(){
       float r = length(vP.xz), h = atan(vP.z, vP.x), slijt = smoothstep(.30, .5, g2 * .6 + g1 * .5);
       float blad = step(.24, r) * step(r, .98) * step(cos(h * 3. + 1.5708), -.0) + step(r, .16), merk = blad + step(1.12, r) * step(r, 1.22) + step(2.35, r) * step(r, 2.42);
       a = mix(a, vec3(.62, .38, .03), min(1., merk) * slijt * .92);
+    #elif defined(HOUT)
+      float nerf = texture2D(ruis, vec2(vP.y * 2.6 + g1 * .18, (vP.x + vP.z) * .16)).r; a *= .55 + .95 * nerf; a *= .85 + .3 * smoothstep(.45, .55, fract(nerf * 7.));
     #elif defined(MUUR)
       a = vP.y < 1.1 ? vec3(.16, .25, .22) : vP.y < 1.14 ? vec3(.75, .35, .05) : a; a *= .88 + .22 * g1; a = mix(a, a * .7, smoothstep(.6, .85, g3) * .35);
     #else

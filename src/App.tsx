@@ -82,7 +82,7 @@ export function App() {
           <nav className="balk__knoppen" aria-label="Spel">
             {ONTWIKKEL && bezig && <>
               <button className="knop knop--ontwikkel" onClick={() => wijzig({ ...bezig.s, invoer: { ...bezig.s.invoer, [bezig.nr]: { ...bezig.s.invoer[bezig.nr], ...juisteInvoer(bezig.nr, bezig.s) } } })}>Vul juiste oplossing in</button>
-              {wachttijd(bezig.nr, bezig.s, Date.now()) > 0 && <button className="knop knop--ontwikkel" onClick={() => wijzig({ ...bezig.s, geopend: { ...bezig.s.geopend, [bezig.nr]: Date.now() - HINT_NA } })}>Wachttijd overslaan</button>}
+              {(wachttijd(bezig.nr, bezig.s, Date.now()) > 0 || bezig.s.wachtTot > Date.now()) && <button className="knop knop--ontwikkel" onClick={() => wijzig({ ...bezig.s, wachtTot: 0, geopend: { ...bezig.s.geopend, [bezig.nr]: Date.now() - HINT_NA } })}>Wachttijd overslaan</button>}
             </>}
             {open && <button className="knop knop--terug" onClick={() => sluit()}>Stap terug <kbd>Esc</kbd></button>}
             <button className="knop knop--weergave" aria-pressed={lijst} onClick={() => { zetOpen(null); zetLijst(!lijst); }}>Lijstweergave</button>

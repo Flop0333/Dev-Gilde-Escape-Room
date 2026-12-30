@@ -22,7 +22,7 @@ De browsertests gebruiken Playwright. Ontbreekt de browser, voer dan eenmalig `n
 
 ## Ontwikkelmodus
 
-Bij `npm run dev` en in de prototype-link heeft elke puzzel de knop *Vul juiste oplossing in*. Die vult alleen de velden; testen doe je zelf. *Wachttijd overslaan* geeft de hintknop direct vrij. `npm run build` levert een versie zonder deze knoppen. Gebruik die voor de workshop.
+Bij `npm run dev` en in de prototype-link heeft elke puzzel de knop *Vul juiste oplossing in*. Die vult alleen de velden; testen doe je zelf. *Wachttijd overslaan* geeft de hintknop direct vrij en heft ook de 20 seconden na een foute poging op. `npm run build` levert een versie zonder deze knoppen. Gebruik die voor de workshop.
 
 ## Bijdragelink instellen
 

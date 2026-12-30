@@ -9,7 +9,7 @@ test("ontwikkelknop vult elk paneel goed in, de ontwikkelaar test zelf", async (
     await expect(p.getByTestId("voortgang")).toHaveText(`${nr - 1} van 6 panelen opgelost`);   // invullen alleen lost niets op
     await test1.click();
     if (nr === 6) { await expect(d.getByTestId("dienstkaart")).toContainText("Bart Bakker"); await vul.click(); await test1.click(); }
-    await expect(vul).toHaveCount(0); if (nr < 6) await d.getByRole("button", { name: /Door naar paneel/ }).click();
+    await expect(vul).toHaveCount(0); if (nr < 6) await expect(d).toHaveCount(0);
   }
   await expect(p.getByRole("heading", { name: "Controlekamer stabiel" })).toBeVisible();
 });

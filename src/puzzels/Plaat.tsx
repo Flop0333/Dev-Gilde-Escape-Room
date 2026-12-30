@@ -1,7 +1,6 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import { Afsluiting } from "../Afsluiting";
-import { StatusIcoon } from "../Kamer";
 import { hintsVoor, wachttijd } from "../spel/hints";
 import { PANELEN, STATUS_TEKST, statusVanPaneel, type PaneelNr } from "../spel/panelen";
 import { klok, type Sessie } from "../spel/sessie";
@@ -9,6 +8,8 @@ import type { Invoer, Uitslag } from "../spel/validatie";
 import { PUZZELS } from "./puzzels";
 
 interface Props { nr: PaneelNr; host: HTMLElement; open: boolean; sessie: Sessie; wijzig: (s: Sessie) => void; toets: (nr: PaneelNr) => Uitslag; sluit: (volgende?: boolean) => void }
+
+const UITZOOMEN_NA = 2200;
 
 /**
  * Het bedieningsvlak van één console. Alles van de puzzel staat hierop: opdracht, meetgegevens, knoppen, uitslag en hints.
@@ -31,12 +32,19 @@ export function Plaat({ nr, host, open, sessie, wijzig, toets, sluit }: Props) {
     net.current = { klaar, stap2 };
   }, [klaar, stap2, open, einde]);
 
+  // Na een goede oplossing: uitslag kort laten staan, dan zelf uitzoomen en doordraaien. Het eindscherm op paneel 06 blijft staan.
+  const sluitRef = useRef(sluit); sluitRef.current = sluit; const vers = klaar && !einde && !!uitslag?.goed;
+  useEffect(() => { if (!open || !vers) return; const t = setTimeout(() => { zetUitslag(null); sluitRef.current(true); }, UITZOOMEN_NA); return () => { clearTimeout(t); zetUitslag(null); }; }, [open, vers]);
+  // Aftellen na een foute poging.
+  const [, tik] = useState(0), afkoelen = klaar ? 0 : Math.max(0, sessie.wachtTot - Date.now()), koud = afkoelen > 0;
+  useEffect(() => { if (!koud || !open) return; const t = setInterval(() => tik((n) => n + 1), 250); return () => clearInterval(t); }, [koud, open]);
+
   const zet = (deel: Partial<Invoer[PaneelNr]>) => wijzig({ ...sessie, invoer: { ...sessie.invoer, [nr]: { ...invoer, ...deel } } });
   // De uitslag komt op het moment dat de messchakelaar dichtslaat; daarna veert hij terug als het niet goed is.
   const actueel = useRef({ toets, uitslag }); actueel.current = { toets, uitslag };
   useEffect(() => () => clearTimeout(klok1.current), []);
   const verstuur = () => {
-    if (klaar || trek) return; zetTrek(true);
+    if (klaar || trek || afkoelen > 0) return; zetTrek(true);
     klok1.current = window.setTimeout(() => { const { toets: f, uitslag: oud } = actueel.current; zetHint(null); zetUitslag({ ...f(nr), poging: (oud?.poging ?? 0) + 1 }); klok1.current = window.setTimeout(() => zetTrek(false), 450); }, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 320);
   };
   // Geen echte formulierverzending: een afgeschermd venster (zoals een artifact) blokkeert die.
@@ -51,7 +59,7 @@ export function Plaat({ nr, host, open, sessie, wijzig, toets, sluit }: Props) {
       <h2 id={id} ref={kop} tabIndex={-1}><small>{paneel.onderwerp}</small> {einde ? "Controlekamer stabiel" : status === "geblokkeerd" ? "Geen spanning" : paneel.titel}</h2>
       <span className="plaat__status"><i data-k="lamp" data-aan={klaar} />{einde ? "Noodweergave actief" : klaar ? "Hersteld" : status === "beschikbaar" ? "Storing" : STATUS_TEKST[status]}</span>
     </header>
-    {status === "geblokkeerd" ? <p className="plaat__slot"><StatusIcoon status="geblokkeerd" />Herstel eerst paneel {PANELEN[nr - 2].code}</p>
+    {status === "geblokkeerd" ? null
       : einde ? <Afsluiting tijd={klok(sessie.eind! - sessie.start)} sluit={() => sluit()} />
       : <form ref={form} className="plaat__werk" onKeyDown={enter} onSubmit={(e) => e.preventDefault()} noValidate>
         <div className="plaat__meting"><P.Bewijs {...props} /></div>
@@ -63,9 +71,9 @@ export function Plaat({ nr, host, open, sessie, wijzig, toets, sluit }: Props) {
               : <p key={uitslag?.poging ?? 0}>{!uitslag?.leeg && <b>{soort === "goed" ? "Vrijgegeven" : "Afgekeurd"}</b>}{uitslag?.melding ?? "Dit paneel is hersteld."}</p>}
           </div>
           {!klaar ? <Hintknop nr={nr} sessie={sessie} actief={hint !== null} open={open} druk={toonHint} />
-          : <button type="button" ref={verder} data-k="druk" data-kap="verder" className="hendel hendel--verder" onClick={() => sluit(true)}>{sessie.opgelost === nr ? `Door naar paneel ${PANELEN[nr].code}` : "Terug naar de kamer"}</button>}
+          : <button type="button" ref={verder} data-k="druk" data-kap="verder" className="hendel hendel--verder" onClick={() => sluit(vers)}>Terug naar de kamer</button>}
         </div>
-        <button type="button" onClick={verstuur} disabled={klaar} className="hefboom"><i data-k="hefboom" data-aan={trek || klaar} /><span>{nr === 1 ? "Voer proefmeting uit" : stap2 ? "Geef vrij met code" : "Test de oplossing"}</span></button>
+        <button type="button" onClick={verstuur} disabled={klaar} aria-disabled={koud} className="hefboom"><i data-k="hefboom" data-aan={trek || klaar} /><span>{koud ? <>Opnieuw over <b>{Math.ceil(afkoelen / 1000)} s</b></> : nr === 1 ? "Voer proefmeting uit" : stap2 ? "Geef vrij met code" : "Test de oplossing"}</span></button>
       </form>}
   </section>;
   return createPortal(vlak, host);

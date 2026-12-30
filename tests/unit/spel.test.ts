@@ -65,6 +65,11 @@ describe("sessie", () => {
     s = toets(s, 6, 3000).sessie; expect(s.dienstkaart).toBe(true); expect(s.eind).toBeNull(); expect(s.opgelost).toBe(5);
     s = toets(s, 6, 61_000).sessie; expect(s.opgelost).toBe(6); expect(verstreken(s, 9e9)).toBe(60_000);
   });
+  it("laat na een foute poging twintig seconden wachten", () => {
+    let s = nieuweSessie("T", 0); s = toets(s, 1, 1000).sessie; expect(s.wachtTot).toBe(21_000); s = { ...s, invoer: GOED };
+    const vroeg = toets(s, 1, 20_999); expect(vroeg.uitslag.goed).toBe(false); expect(vroeg.sessie).toBe(s); expect(toets(s, 1, 21_000).sessie.opgelost).toBe(1);
+    const leeg = { ...nieuweSessie("T", 0), opgelost: 1 as const }; expect(toets(leeg, 2, 1000).sessie.wachtTot).toBe(0);
+  });
   it("toont de klok ook na een uur", () => { expect(klok(61_000)).toBe("01:01"); expect(klok(3_661_000)).toBe("1:01:01"); });
 });
 

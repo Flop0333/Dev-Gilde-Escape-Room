@@ -12,7 +12,7 @@ pi = math.pi
 
 # ---------- verzamelen: per materiaal, groot (lichtkaart) of klein (licht per hoekpunt) ----------
 KLEUR = dict(olijf=(.17,.205,.125), groen=(.27,.32,.25), beige=(.46,.40,.27), donker=(.035,.037,.033), staal=(.42,.42,.40), chroom=(.6,.6,.58), bakeliet=(.02,.018,.016), glas=(.01,.012,.01),
-  muur=(.36,.35,.26), vloer=(.15,.16,.12), plafond=(.30,.30,.24), rood=(.42,.03,.02), plaat=(.62,.58,.44), hout=(.14,.075,.035), leer=(.05,.028,.018), beton=(.30,.29,.25), buisblauw=(.05,.15,.21), buisrood=(.33,.07,.04),
+  muur=(.36,.35,.26), vloer=(.15,.16,.12), plafond=(.30,.30,.24), rood=(.42,.03,.02), plaat=(.62,.58,.44), hout=(.14,.075,.035), leer=(.05,.028,.018), beton=(.30,.29,.25), messing=(.62,.40,.13), koper=(.62,.27,.12), noten=(.20,.095,.04), staalblauw=(.13,.21,.29), wit=(.66,.68,.66), petrol=(.04,.17,.18), antraciet=(.07,.075,.08), geel=(.70,.42,.02), buisblauw=(.05,.15,.21), buisrood=(.33,.07,.04),
   lampA=(.3,.1,.05), lampB=(.3,.2,.05), lampC=(.1,.2,.1), lampD=(.4,.35,.25), tl=(.8,.8,.8), zwaai=(.5,.05,.03))
 MAT = {}
 def mat(n):
@@ -103,20 +103,45 @@ def paneel(nr, x, y, rot, lak):
     PANEEL[nr] = dict(x=x, y=y, rot=rot)
     with bij(x, y, rot):
         kast(lak, nr); f = FY; b, z0, z1 = PLAAT
-        for x0, x1, a0, a1 in ((-b-.05, b+.05, z1, z1+.045), (-b-.05, b+.05, z0-.045, z0), (-b-.05, -b, z0, z1), (b, b+.05, z0, z1)): box(x0, x1, f-.05, f, a0, a1, "staal", .01)
+        for x0, x1, a0, a1 in ((-b-.05, b+.05, z1, z1+.045), (-b-.05, b+.05, z0-.045, z0), (-b-.05, -b, z0, z1), (b, b+.05, z0, z1)): box(x0, x1, f-.05, f, a0, a1, RAND[nr], .01)
         # gebogen wangen met chromen rand, lichtlijst onder de kap en koelsleuven
         for q in (-1, 1):
             w = [(-1.42, .80), (-1.42, .93), (-.80, 1.24), (-.74, TOP+.02), (.02, TOP+.02), (.02, 0), (-1.24, 0), (-1.24, .72)]
             x0, x1 = sorted((q*(HW-.006), q*(HW+.05))); n = len(w)
-            mesh([(x, a, c) for x in (x0, x1) for a, c in w], [tuple(range(n))[::-1], tuple(range(n, 2*n))]+[(i, (i+1) % n, n+(i+1) % n, n+i) for i in range(n)], "donker", bev=.008, dicht=True)
+            mesh([(x, a, c) for x in (x0, x1) for a, c in w], [tuple(range(n))[::-1], tuple(range(n, 2*n))]+[(i, (i+1) % n, n+(i+1) % n, n+i) for i in range(n)], WANG[nr], bev=.008, dicht=True)
             for (a, c), (d, e) in zip(w[:4], w[1:4]):
                 l = math.hypot(d-a, e-c)
-                with In(Matrix.Translation((q*(HW+.022), (a+d)/2, (c+e)/2)) @ Matrix.Rotation(math.atan2(e-c, d-a), 4, "X")): cyl((0, 0, 0), .017, l, "chroom", "Y", 8)
+                with In(Matrix.Translation((q*(HW+.022), (a+d)/2, (c+e)/2)) @ Matrix.Rotation(math.atan2(e-c, d-a), 4, "X")): cyl((0, 0, 0), .017, l, RAND[nr], "Y", 8)
         box(-HW+.04, HW-.04, f-.13, f, TOP-.005, TOP+.075, "donker", .012); box(-HW+.12, HW-.12, f-.115, f-.075, TOP-.018, TOP-.004, "lampD", klein=True)
         for q in range(9): box(-.9+q*.22, -.76+q*.22, -1.186, -1.175, .3, .34, "bakeliet", klein=True); box(-.9+q*.22, -.76+q*.22, -1.186, -1.175, .4, .44, "bakeliet", klein=True)
+        opbouw(nr)
         # verlicht bord boven op de kast
         for q in (-1, 1): box(q*.5-.025, q*.5+.025, -.42, -.38, TOP+.07, TOP+.24, "staal")
         box(-.76, .76, -.46, -.34, TOP+.22, TOP+.68, "donker", .01)
+def opbouw(nr):
+    """Eigen silhouet per console. De brand zit bij oneven panelen links, dus de opbouw staat aan de andere kant."""
+    s = 1 if nr % 2 else -1; z = TOP+.07; x = s*1.02
+    if nr == 1:     # alarmcentrale: twee hoorns en een bel
+        for q, h in ((0, .28), (.0, .62)):
+            cyl((x, -.3, z+h/2), .02, h, "chroom", "Z", 8); draai([(.05, .10), (.06, 0), (.10, -.10), (.19, -.20), (.21, -.205)], (x, -.3, z+h), "Y", "rood", 20)
+        cyl((-x*.62, -.63, TOP+.035), .07, .05, "chroom", "Y", 20)
+    elif nr == 2:   # radio-telex: schotel en antennes
+        cyl((x, -.25, z+.2), .025, .4, "messing", "Z", 8); draai([(.02, .06), (.12, .04), (.22, -.03), (.27, -.10)], (x, -.32, z+.5), "Y", "plaat", 24); cyl((x, -.42, z+.5), .012, .22, "messing", "Y", 6); bol((x, -.53, z+.5), .025, "rood")
+        for q in (.18, .26): cyl((x+s*q, -.2, z+.45), .007, .9, "chroom", "Z", 6)
+    elif nr == 3:   # pompregeling: leidingen met afsluiters naar het plafond
+        for q, m in ((-.14, "buisblauw"), (.14, "buisrood")):
+            cyl((x+q, -.25, (z+H)/2), .075, H-z, m, "Z", 14); [cyl((x+q, -.25, z+w), .105, .05, "staal", "Z", 14) for w in (.06, .95)]
+            ring((x+q, -.44, z+.48), .10, .014, "geel", N=20); cyl((x+q, -.38, z+.48), .02, .14, "staal")
+    elif nr == 4:   # keuringslab: schermkast met koelribben
+        box(x-.24, x+.24, -.42, -.05, z, z+.62, "wit", .03); [box(x-.2, x+.2, -.445, -.42, z+.08+q*.07, z+.11+q*.07, "staalblauw", klein=True) for q in range(6)]; lamp(x-.1, z+.55, .022, "lampC", y=-.42); lamp(x+.1, z+.55, .022, "lampA", y=-.42)
+    elif nr == 5:   # ketelbediening: koperen ketel met manometer
+        draai([(.05, 0), (.2, .05), (.2, .5), (.12, .62), (.04, .66)], (x, -.27, z), "Z", "koper", 24); [ring((x, -.27, z+w), .203, .014, "messing", "Z", N=28) for w in (.08, .28, .48)]; cyl((x, -.27, (z+.66+H)/2), .04, H-z-.66, "messing", "Z", 10); meter(x, z+.28, .11, 2, -.49)
+    else:           # noodpaneel: gele kooi met sirenes
+        for a in (-.22, .22):
+            for b in (-.46, -.06): cyl((x+a, b, z+.32), .018, .64, "geel", "Z", 8)
+        for w in (.02, .33, .64): [cyl((x, b, z+w), .016, .46, "geel", "X", 8) for b in (-.46, -.06)]
+        cyl((x, -.26, z+.05), .13, .1, "donker", "Z", 16); draai([(.12, 0), (.12, .18), (.08, .27), (.01, .3)], (x, -.26, z+.1), "Z", "lampA", 18)
+RAND = {1: "staal", 2: "messing", 3: "chroom", 4: "wit", 5: "messing", 6: "geel"}; WANG = {1: "donker", 2: "hout", 3: "buisblauw", 4: "staalblauw", 5: "koper", 6: "rood"}
 def rek(k):
     """Smal instrumentenrek in de hoek tussen twee panelen."""
     box(-.38, .38, -.42, 0, 0, 2.3, "groen" if k % 2 else "beige", .015); quad(-.32, .32, 1.86, 2.22, -.424, "t_tegels")
@@ -130,7 +155,7 @@ def richting(nr): return -pi + VAK*nr            # met de klok mee vanaf het noo
 hoeken = [((R+.14)/math.cos(VAK/2)*math.sin(-pi+VAK*(k+.5)), (R+.14)/math.cos(VAK/2)*math.cos(-pi+VAK*(k+.5))) for k in range(7)]
 mesh([(x, y, 0) for x, y in hoeken][::-1], [tuple(range(7))], "vloer"); mesh([(x, y, H) for x, y in hoeken], [tuple(range(7))], "plafond")
 for k in range(1, 7): a, b = hoeken[k-1], hoeken[k]; mesh([(*a, 0), (*b, 0), (*b, H), (*a, H)], [(0,1,2,3)], "muur")
-for nr, lak in enumerate(("olijf", "groen", "beige", "groen", "olijf", "groen"), 1):
+for nr, lak in enumerate(("olijf", "noten", "staalblauw", "wit", "petrol", "antraciet"), 1):
     t = richting(nr); paneel(nr, R*math.sin(t), R*math.cos(t), -math.degrees(t), lak)
 # leidingen en kabelgoten tussen de panelen
 for k in range(7):

@@ -15,8 +15,8 @@ const Leeg = (u: Uitslag | null, waarde: string) => (u?.leeg && !waarde.trim() ?
 function Tekst({ id, label, waarde, zet, fout, numeriek, uit }: { id: string; label: string; waarde: string; zet: (v: string) => void; fout?: true; numeriek?: boolean; uit?: boolean }) {
   return <div className="veld"><label htmlFor={id}>{label}</label><input data-k="kader" id={id} value={waarde} onChange={(e) => zet(e.target.value)} disabled={uit} aria-invalid={fout} inputMode={numeriek ? "numeric" : "text"} autoComplete="off" autoCapitalize="off" autoCorrect="off" spellCheck={false} /></div>;
 }
-function Opties({ legenda, naam, soort = "radio", opties, aan, kies, fout, uit }: { legenda: string; naam: string; soort?: "radio" | "checkbox"; opties: string[]; aan: (o: string) => boolean; kies: (o: string) => void; fout?: true; uit?: boolean }) {
-  return <fieldset className={`opties opties--${soort}`} disabled={uit} data-fout={fout}><legend>{legenda}</legend>{opties.map((o) => <label key={o}><input type={soort} name={naam} checked={aan(o)} onChange={() => kies(o)} />{soort === "checkbox" ? <span className="tuimel"><i data-k="tuimel" data-aan={aan(o)} />{o}</span> : <span className="toets" data-k="druk" data-aan={aan(o)}>{o}</span>}</label>)}</fieldset>;
+function Opties({ legenda, naam, soort = "radio", opties, aan, kies, fout, uit, jack }: { legenda: string; naam: string; soort?: "radio" | "checkbox"; opties: string[]; aan: (o: string) => boolean; kies: (o: string) => void; fout?: true; uit?: boolean; jack?: boolean }) {
+  return <fieldset className={`opties opties--${soort}`} disabled={uit} data-fout={fout}><legend>{legenda}</legend>{opties.map((o) => <label key={o}><input type={soort} name={naam} checked={aan(o)} onChange={() => kies(o)} />{soort === "checkbox" ? <span className="tuimel"><i data-k="tuimel" data-aan={aan(o)} />{o}</span> : jack ? <span className="toets jack"><i data-k="jack" data-groep={naam} data-aan={aan(o)} />{o}</span> : <span className="toets" data-k="druk" data-aan={aan(o)}>{o}</span>}</label>)}</fieldset>;
 }
 const Display = ({ label, children, alarm }: { label: string; children: ReactNode; alarm?: boolean }) => <div className="display" data-k="kader" data-alarm={alarm}><span>{label}</span><output>{children}</output></div>;
 
@@ -27,21 +27,22 @@ const sql: Puzzel<1> = {
     <Tabel titel="Sensorregister" koppen={["Alarmcode", "Sensor", "Status"]} rijen={REGISTER.map((r) => [r.alarm, r.sensor, r.status])} />
     <aside className="memo"><p>De ploeg naast jullie weet wanneer een alarm van het bord mag.</p></aside>
   </>,
-  Velden: ({ invoer, zet, uitslag }) => <>
+  Velden: ({ invoer, zet, uitslag, klaar }) => { const teller = klaar || (uitslag && !uitslag.leeg) ? telAlarmen(invoer.statussen, invoer.methode) : 5; return <>
     <Opties legenda="Status" naam="status" soort="checkbox" opties={ALARMSTATUSSEN} aan={(o) => invoer.statussen.includes(o as never)}
       kies={(o) => zet({ statussen: ALARMSTATUSSEN.filter((s) => (s === o) !== invoer.statussen.includes(s)) })} />
     <Opties legenda="Telling" naam="methode" opties={TELMETHODEN} aan={(o) => invoer.methode === o} kies={(o) => zet({ methode: o as never })} />
     <pre className="query" data-k="kader" aria-label="Samengestelde query">{`SELECT ${invoer.methode}\nFROM sensorregister\nWHERE status IN (${invoer.statussen.map((s) => `'${s}'`).join(", ")})`}</pre>
-    <Display label="Actieve alarmen" alarm={!uitslag?.goed}>{uitslag && !uitslag.leeg ? telAlarmen(invoer.statussen, invoer.methode) : "–"}</Display>
-  </>,
+    <div className="display nixie" data-alarm={!klaar}><span>Actieve alarmen</span><output data-k="nixie" data-w={teller}>{teller}</output></div>
+  </>; },
 };
 
 // ---------- 02 API ----------
 const api: Puzzel<2> = {
-  Bewijs: () => <>
+  Bewijs: ({ klaar }) => <>
     <p className="opdracht">Console C-02 krijgt antwoord, maar haar display blijft leeg.</p>
     <div className="scherm" data-k="kader"><h3>Oude opname, C-02 werkte</h3><pre>{'{\n  "alarm_code": "A-17",\n  "alarm_state": "OPEN"\n}'}</pre></div>
     <div className="scherm" data-k="kader"><h3>Nieuwe opname, C-02 blijft leeg</h3><pre>{'{\n  "code": "A-17",\n  "state": "OPEN"\n}'}</pre></div>
+    <div className="spoelen" aria-hidden="true"><i data-k="spoel" data-aan={klaar} /><i data-k="spoel" data-aan={klaar} /></div>
   </>,
   Velden: ({ invoer, zet, klaar, uitslag }) => <>
     <Tekst id="profiel" label="Contractprofiel" waarde={invoer.profiel} zet={(profiel) => zet({ profiel })} fout={Leeg(uitslag, invoer.profiel)} />
@@ -59,8 +60,8 @@ const firewall: Puzzel<3> = {
     <aside className="memo"><p><b>Onderhoudsbericht</b> De aansluitkaart ligt achter het enige in deze kamer dat water krijgt zonder leiding.</p></aside>
   </>,
   Velden: ({ invoer, zet, klaar, uitslag }) => <>
-    <Opties legenda="Bron" naam="bron" opties={AANSLUITINGEN} aan={(o) => invoer.bron === o} kies={(bron) => zet({ bron })} fout={Leeg(uitslag, invoer.bron)} />
-    <Opties legenda="Bestemming" naam="bestemming" opties={AANSLUITINGEN} aan={(o) => invoer.bestemming === o} kies={(bestemming) => zet({ bestemming })} fout={Leeg(uitslag, invoer.bestemming)} />
+    <Opties legenda="Bron" naam="bron" jack opties={AANSLUITINGEN} aan={(o) => invoer.bron === o} kies={(bron) => zet({ bron })} fout={Leeg(uitslag, invoer.bron)} />
+    <Opties legenda="Bestemming" naam="bestemming" jack opties={AANSLUITINGEN} aan={(o) => invoer.bestemming === o} kies={(bestemming) => zet({ bestemming })} fout={Leeg(uitslag, invoer.bestemming)} />
     <Tekst id="poort" label="Poort" waarde={invoer.poort} zet={(poort) => zet({ poort })} numeriek fout={Leeg(uitslag, invoer.poort)} />
     <Display label="Pompstatus" alarm={!klaar}>{klaar ? "POMP-2 DRAAIT" : "GEEN SIGNAAL"}</Display>
   </>,
@@ -76,7 +77,7 @@ const sonar: Puzzel<4> = {
   Velden: ({ invoer, zet, klaar, uitslag }) => <>
     <Opties legenda="Falende controle" naam="controle" opties={CONTROLES} aan={(o) => invoer.controle === o} kies={(controle) => zet({ controle })} fout={Leeg(uitslag, invoer.controle)} />
     <Opties legenda="Nieuwe test" naam="test" opties={TESTKAARTEN} aan={(o) => invoer.test === o} kies={(test) => zet({ test })} />
-    <Display label="Quality gate" alarm={!klaar}>{klaar ? "GROEN" : "ROOD"}</Display>
+    <div className="display stoplicht" data-alarm={!klaar}><span>Quality gate</span><output data-k="stoplicht" data-aan={klaar}>{klaar ? "GROEN" : "ROOD"}</output></div>
   </>,
 };
 
@@ -91,7 +92,7 @@ function Drukmeter({ klaar, poging }: { klaar: boolean; poging: number }) {
   useEffect(() => { if (poging && !klaar) speel(); return () => clearTimeout(klok.current); }, [poging, klaar]);
   const waarde = klaar ? 46 : AFLOOP[stap].waarde;
   return <div className="drukmeter">
-    <div className="wijzerplaat" data-k="ring"><svg viewBox="-60 -60 120 120" role="img" aria-label={`Drukmeter staat op ${waarde}`}>
+    <div className="wijzerplaat" data-k="manometer" data-w={waarde}><svg viewBox="-60 -60 120 120" role="img" aria-label={`Drukmeter staat op ${waarde}`}>
       <circle r="57" fill="#f4f1e4" stroke="#1d2622" strokeWidth="4" />
       {Array.from({ length: 31 }, (_, i) => { const a = METER.hoek(30 + i), vijf = i % 5 === 0; return <g key={i} transform={`rotate(${a})`}><path d={`M0-50V${vijf ? -40 : -45}`} stroke={i > 20 ? "#d8412f" : "#1d2622"} strokeWidth={vijf ? 2 : 1} />{vijf && <text y="-30" textAnchor="middle" fontSize="8" fill="#1d2622" transform={`rotate(${-a} 0 -32)`}>{30 + i}</text>}</g>; })}
       <g className="naald" style={{ transform: `rotate(${METER.hoek(waarde)}deg)` }}><path d="M-2 10L0-46 2 10z" fill="#d8412f" /></g><circle r="5" fill="#1d2622" />

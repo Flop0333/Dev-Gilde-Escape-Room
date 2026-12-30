@@ -32,6 +32,8 @@ Het spel noemt de kennisbank bewust nergens tot het eindscherm. Ploegen mogen ze
 
 De speler staat midden in een ronde kamer. De panelen 01 tot en met 06 staan met de klok mee om je heen, dus draaien is genoeg. Opdracht, gegevens, knoppen, uitslag en hints van een puzzel staan allemaal op de console zelf. Statussen zet je om met tuimelschakelaars, keuzes maak je met drukknoppen en testen doe je met de grote messchakelaar rechts. Achter het venster kleurt de reactor van rood naar blauw naarmate er meer panelen zijn hersteld.
 
+Na een goede oplossing zoomt het beeld na ruim twee seconden vanzelf uit en draait het naar het volgende paneel. Paneel 06 blijft staan, omdat het eindscherm daarop verschijnt. Na een foute poging is de testschakelaar 20 seconden geblokkeerd; de resterende tijd staat op de schakelaar en loopt door na verversen. Onvolledig invullen kost geen wachttijd.
+
 - **Laptop:** sleep om rond te kijken of gebruik de pijltjes links en rechts. Klik op een paneel om in te zoomen, of druk op E. Met W, A, S en D loop je een paar passen. Esc zoomt weer uit.
 - **Telefoon of tablet:** sleep om rond te kijken en tik op een paneel. Met de knop linksonder loop je. Een geopend paneel vult daar het scherm en is te scrollen.
 - **Welk paneel is aan de beurt:** het paneel met het amberkleurige bord, de bewegende pijlen en het licht erop. Is het uit beeld, dan verschijnt aan de rand een knop die je ernaartoe draait.
