@@ -6,7 +6,7 @@ import data from "../assets/hal/kamer.json";
 const beelden = import.meta.glob<string>("../assets/hal/*.webp", { eager: true, import: "default", query: "?url" });
 type Plek = { x: number; y: number; rot: number };
 interface Deel { mat: string; klein: boolean; n: number; i: number; pos: number; nor: number; uv0: number | null; uv1: number | null; licht: number | null; idx: number; idx32: boolean }
-export const KAMER = data as unknown as { schaal: number; licht: number[]; delen: Deel[]; panelen: Record<string, Plek>; vuur: Record<string, number[]>; zwaai: number[][]; ruimte: number[]; plaat: number[] };
+export const KAMER = data as unknown as { schaal: number; licht: number[]; delen: Deel[]; panelen: Record<string, Plek>; vuur: Record<string, number[]>; zwaai: number[][]; raam: number[]; ruimte: number[]; plaat: number[] };
 
 async function bytes(url: string): Promise<ArrayBuffer> {
   // In een los HTML-bestand is de geometrie een data-adres; fetch daarop kan geblokkeerd zijn.

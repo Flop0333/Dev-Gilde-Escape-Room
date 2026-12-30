@@ -26,8 +26,8 @@ varying vec3 vP; varying vec3 vN; varying vec2 vU; varying vec2 vL; varying vec3
 uniform vec3 kleur; uniform float glans;
 uniform sampler2D ruis, lichtkaart, kaart, kaart2; uniform vec3 schaal;
 uniform float kalm[6]; uniform vec2 plek[6]; uniform float puls, flakker, algemeen;
-uniform vec3 lampCrisis, lampKalm; uniform float lampPuls;
-uniform vec3 mist; uniform float dicht; uniform vec3 spot; uniform float spotAan;
+uniform vec3 lampCrisis, lampKalm; uniform float lampPuls, tijd;
+uniform vec3 mist, reactor; uniform float dicht; uniform vec3 spot; uniform float spotAan;
 float korrel(vec3 p, vec3 n){ vec3 a = abs(n); return a.y > .6 ? texture2D(ruis, p.xz).r : a.x > a.z ? texture2D(ruis, p.zy).r : texture2D(ruis, p.xy).r; }
 void main(){
   vec3 V = normalize(cameraPosition - vP), N = normalize(vN); if (dot(N, V) < 0.) N = -N;
@@ -36,7 +36,7 @@ void main(){
   rust /= som; blus /= som2;
   vec3 kleurUit;
 #ifdef LAMP
-  float p = lampPuls > 1.5 ? puls : lampPuls > .5 ? .55 + .45 * puls : 1.;
+  float p = lampPuls > 1.5 ? puls : lampPuls > .5 ? .25 + .75 * step(.42, fract(sin(dot(floor(vP * 8.), vec3(12.98, 78.23, 37.7))) * 437.5 + tijd * .45)) : 1.;
   kleurUit = mix(lampCrisis * p, lampKalm, smoothstep(.3, .8, lampPuls > 1.5 ? algemeen : rust));
 #else
   #ifdef KLEIN
@@ -49,7 +49,8 @@ void main(){
   vec3 tl = l.r * tlAan * vec3(1.9, 2.05, 1.7), alarm = l.g * (1. - algemeen * .85) * (1. - rust) * puls * vec3(1.5, .06, .03), vuur = l.b * (1. - blus) * flakker * vec3(2.6, .92, .22);
   // schijnwerper op het paneel dat aan de beurt is
   float sp = spotAan * smoothstep(2., .6, length(vP.xz - spot.xz)) * smoothstep(3.2, 1.6, vP.y);
-  vec3 L = tl + alarm + vuur + vec3(.05, .055, .05) + sp * vec3(1.1, .92, .6) * (.35 + .65 * max(N.y, 0.) + .35 * abs(dot(N, V)));
+  vec3 ven = vec3(.45, 1.7, 4.4) - vP; float vl = dot(ven, ven); vec3 gloed = reactor * max(0., dot(normalize(ven), N) * .5 + .5) * smoothstep(0., .5, normalize(ven).z) * 1.5 / (vl + 2.);
+  vec3 L = gloed + tl + alarm + vuur + vec3(.05, .055, .05) + sp * vec3(1.1, .92, .6) * (.35 + .65 * max(N.y, 0.) + .35 * abs(dot(N, V)));
   vec3 a = kleur;
   #ifdef KAART
     a = texture2D(kaart, vU).rgb;
@@ -61,6 +62,10 @@ void main(){
     #ifdef VLOER
       vec2 t = vP.xz * 1.6; vec2 c = floor(t); vec2 f = abs(fract(t) - .5); a *= mod(c.x + c.y, 2.) < .5 ? 1. : .62;
       a *= .88 + .24 * fract(sin(dot(c, vec2(12.98, 78.23))) * 43758.5); a *= 1. - .5 * smoothstep(.485, .497, max(f.x, f.y)); a *= .86 + .26 * g1;
+      // geschilderd stralingsteken met ring in het midden van de vloer
+      float r = length(vP.xz), h = atan(vP.z, vP.x), slijt = smoothstep(.30, .5, g2 * .6 + g1 * .5);
+      float blad = step(.24, r) * step(r, .98) * step(cos(h * 3. + 1.5708), -.0) + step(r, .16), merk = blad + step(1.12, r) * step(r, 1.22) + step(2.35, r) * step(r, 2.42);
+      a = mix(a, vec3(.62, .38, .03), min(1., merk) * slijt * .92);
     #elif defined(MUUR)
       a = vP.y < 1.1 ? vec3(.16, .25, .22) : vP.y < 1.14 ? vec3(.75, .35, .05) : a; a *= .88 + .22 * g1; a = mix(a, a * .7, smoothstep(.6, .85, g3) * .35);
     #else
@@ -102,7 +107,7 @@ export type Gedeeld = ReturnType<typeof gedeeld>;
 export function gedeeld(lichtkaart: THREE.Texture, schaal: number[], plek: THREE.Vector2[]) {
   return {
     ruis: { value: ruisTextuur() }, lichtkaart: { value: lichtkaart }, schaal: { value: new THREE.Vector3(...schaal) }, plek: { value: plek }, kalm: { value: [0, 0, 0, 0, 0, 0] },
-    spot: { value: new THREE.Vector3() }, spotAan: { value: 0 }, algemeen: { value: 0 }, puls: { value: 1 }, flakker: { value: 1 }, mist: { value: new THREE.Color() }, dicht: { value: .04 },
+    spot: { value: new THREE.Vector3() }, spotAan: { value: 0 }, algemeen: { value: 0 }, tijd: { value: 0 }, puls: { value: 1 }, flakker: { value: 1 }, mist: { value: new THREE.Color() }, reactor: { value: new THREE.Color() }, dicht: { value: .04 },
   };
 }
 

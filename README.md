@@ -60,7 +60,7 @@ python tools/scene/textures.py /tmp/tex                # wijzerplaten en schema'
 python tools/scene/hal.py /tmp/hal 1024 32             # kamer en licht, ongeveer twee minuten
 ```
 
-Kopieer `kamer.pak` en `kamer.json` naar `src/assets/hal/` en sla `licht.png` en de texturen daar op als WebP. De bedieningsvlakken zijn gewone HTML van 1260 bij 660 pixels die met `CSS3DRenderer` vast op de consoles zitten. Tekst en indeling pas je dus aan in `src/puzzels/` en `src/stijl.css`, zonder Blender. De hintteksten en de wachttijd staan in `src/spel/hints.ts`.
+Kopieer `kamer.pak` en `kamer.json` naar `src/assets/hal/` en sla `licht.png` en de texturen daar op als WebP. De bedieningsvlakken zijn gewone HTML van 1400 bij 660 pixels die met `CSS3DRenderer` vast op de consoles zitten. Tekst en indeling pas je dus aan in `src/puzzels/` en `src/stijl.css`, zonder Blender. Elk element met `data-k` (`tuimel`, `druk`, `hefboom`, `lamp`, `kader`, `ring`) krijgt op dezelfde plek een 3D-onderdeel uit `src/kamer3d/bediening.ts`; het HTML-element blijft de echte knop. De reactorhal staat in `src/kamer3d/reactor.ts`. Op een trage videokaart verlaagt het spel zelf de resolutie. De hintteksten en de wachttijd staan in `src/spel/hints.ts`.
 
 ## Taken
 

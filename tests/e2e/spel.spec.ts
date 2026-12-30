@@ -4,7 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 const kamer = (p: Page, nr: number) => p.locator(".lijst button").nth(nr - 1);
 const dialoog = (p: Page) => p.getByRole("dialog");
 const paneel = (p: Page) => p.locator('.host[data-open="true"]');
-const toets = (p: Page) => paneel(p).locator(".hendel--test").click();
+const toets = (p: Page) => paneel(p).locator(".hefboom").click();
 const uitslag = (p: Page) => paneel(p).locator(".melding");
 const terug = (p: Page) => paneel(p).getByRole("button", { name: /Door naar paneel/ }).click();
 const start = async (p: Page) => { await p.goto("/"); await p.getByRole("button", { name: "Start", exact: true }).click(); await p.getByRole("button", { name: "Lijstweergave" }).click(); };
@@ -134,10 +134,12 @@ test("ronddraaien, wegwijzer volgen, inzoomen en doorgaan in de kamer", async ({
   await p.keyboard.down("ArrowRight"); await expect(wijzer).toContainText("Paneel 01", { timeout: 20_000 }); await p.keyboard.up("ArrowRight");
   await wijzer.click(); await expect(open("01")).toBeVisible({ timeout: 20_000 }); await expect(wijzer).toHaveCount(0);
   await p.keyboard.down("KeyW"); await p.waitForTimeout(3000); await p.keyboard.up("KeyW"); await p.waitForTimeout(900);
-  const q = await plek(); expect(Math.hypot(q.x, q.z)).toBeGreaterThan(.3); expect(Math.hypot(q.x, q.z)).toBeLessThan(2.21);   // je loopt niet door de lessenaars
+  const q = await plek(); expect(Math.hypot(q.x, q.z)).toBeGreaterThan(.3); expect(Math.hypot(q.x, q.z)).toBeLessThan(2.41);   // je loopt niet door de lessenaars
   await p.keyboard.press("e"); await expect(paneel(p).getByRole("heading", { level: 2 })).toContainText("De alarmteller slaat op hol"); await expect(dialoog(p)).toHaveCount(0); await expect(p.locator(".kamer__doek")).toBeVisible();
   await expect(p.locator(".kamer__panelen .host[data-open=true]")).toHaveCount(1);   // het vlak zit op de 3D-console
-  await optie(p, "CLOSED").click(); await optie(p, "DISTINCT").click(); await toets(p); await paneel(p).getByRole("button", { name: "Door naar paneel 02" }).click();
+  // de messchakelaar slaat dicht en veert terug na een foute poging; bij de goede oplossing blijft hij dicht
+  const hef = paneel(p).locator(".hefboom i"); await toets(p); await expect(uitslag(p)).toContainText("Afgekeurd"); await expect(hef).toHaveAttribute("data-aan", "false");
+  await optie(p, "CLOSED").click(); await optie(p, "DISTINCT").click(); await expect(paneel(p).locator('.tuimel i[data-aan="true"]')).toHaveCount(2); await toets(p); await paneel(p).getByRole("button", { name: "Door naar paneel 02" }).click();
   await expect(open("02")).toBeVisible({ timeout: 20_000 });
   // klikken op een paneel zoomt ook in
   await p.locator(".kamer__doek").click({ position: { x: 550, y: 200 } }); await expect(paneel(p).getByRole("heading", { level: 2 })).toContainText("De oude console");
@@ -173,7 +175,7 @@ test("elk paneel past volledig op de console, zonder afsnijden of overlap", asyn
   await kamer(p, 6).click(); await p.getByRole("button", { name: "Lijstweergave" }).click();
   // De verborgen vlakken hebben dezelfde maat, dus alle zes zijn in één keer te meten.
   const over = await p.locator(".plaat").evaluateAll((l) => l.map((e) => { const v = e.querySelector(".plaat__voet") as HTMLElement | null, k = [...e.querySelectorAll<HTMLElement>(".plaat__meting, .plaat__velden")];
-    const onder = (x: HTMLElement) => Math.max(0, ...[...x.children].filter((c) => !c.classList.contains("onzichtbaar")).map((c) => (c as HTMLElement).offsetTop + (c as HTMLElement).offsetHeight)); return Math.max(e.scrollHeight - e.clientHeight, ...k.map((x) => onder(x) - (v?.offsetTop ?? 9999))); }));
+    const onder = (x: HTMLElement) => Math.max(0, ...[...x.children].filter((c) => !c.classList.contains("onzichtbaar")).map((c) => (c as HTMLElement).offsetTop + (c as HTMLElement).offsetHeight)); const hef = e.querySelector(".hefboom") as HTMLElement | null; return Math.max(e.scrollHeight - e.clientHeight, (hef ? hef.offsetTop + hef.offsetHeight : 0) - e.offsetTop - e.offsetHeight, ...k.map((x) => onder(x) - (v?.offsetTop ?? 9999))); }));
   expect(over).toHaveLength(6); for (const o of over) expect(o).toBeLessThanOrEqual(0);
 });
 

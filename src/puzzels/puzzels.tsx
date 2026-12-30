@@ -9,16 +9,16 @@ type Puzzel<N extends PaneelNr> = { Bewijs: ComponentType<Props<N>>; Velden: Com
 
 // ---------- bouwstenen ----------
 function Tabel({ koppen, rijen, titel }: { koppen: string[]; rijen: string[][]; titel: string }) {
-  return <div className="scherm tabel"><table><caption>{titel}</caption><thead><tr>{koppen.map((k) => <th key={k} scope="col">{k}</th>)}</tr></thead><tbody>{rijen.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j}>{c}</td>)}</tr>)}</tbody></table></div>;
+  return <div className="scherm tabel" data-k="kader"><table><caption>{titel}</caption><thead><tr>{koppen.map((k) => <th key={k} scope="col">{k}</th>)}</tr></thead><tbody>{rijen.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j}>{c}</td>)}</tr>)}</tbody></table></div>;
 }
 const Leeg = (u: Uitslag | null, waarde: string) => (u?.leeg && !waarde.trim() ? true : undefined);
 function Tekst({ id, label, waarde, zet, fout, numeriek, uit }: { id: string; label: string; waarde: string; zet: (v: string) => void; fout?: true; numeriek?: boolean; uit?: boolean }) {
-  return <div className="veld"><label htmlFor={id}>{label}</label><input id={id} value={waarde} onChange={(e) => zet(e.target.value)} disabled={uit} aria-invalid={fout} inputMode={numeriek ? "numeric" : "text"} autoComplete="off" autoCapitalize="off" autoCorrect="off" spellCheck={false} /></div>;
+  return <div className="veld"><label htmlFor={id}>{label}</label><input data-k="kader" id={id} value={waarde} onChange={(e) => zet(e.target.value)} disabled={uit} aria-invalid={fout} inputMode={numeriek ? "numeric" : "text"} autoComplete="off" autoCapitalize="off" autoCorrect="off" spellCheck={false} /></div>;
 }
 function Opties({ legenda, naam, soort = "radio", opties, aan, kies, fout, uit }: { legenda: string; naam: string; soort?: "radio" | "checkbox"; opties: string[]; aan: (o: string) => boolean; kies: (o: string) => void; fout?: true; uit?: boolean }) {
-  return <fieldset className="opties" disabled={uit} data-fout={fout}><legend>{legenda}</legend>{opties.map((o) => <label key={o}><input type={soort} name={naam} checked={aan(o)} onChange={() => kies(o)} /><span>{o}</span></label>)}</fieldset>;
+  return <fieldset className={`opties opties--${soort}`} disabled={uit} data-fout={fout}><legend>{legenda}</legend>{opties.map((o) => <label key={o}><input type={soort} name={naam} checked={aan(o)} onChange={() => kies(o)} />{soort === "checkbox" ? <span className="tuimel"><i data-k="tuimel" data-aan={aan(o)} />{o}</span> : <span className="toets" data-k="druk" data-aan={aan(o)}>{o}</span>}</label>)}</fieldset>;
 }
-const Display = ({ label, children, alarm }: { label: string; children: ReactNode; alarm?: boolean }) => <div className="display" data-alarm={alarm}><span>{label}</span><output>{children}</output></div>;
+const Display = ({ label, children, alarm }: { label: string; children: ReactNode; alarm?: boolean }) => <div className="display" data-k="kader" data-alarm={alarm}><span>{label}</span><output>{children}</output></div>;
 
 // ---------- 01 SQL ----------
 const sql: Puzzel<1> = {
@@ -31,7 +31,7 @@ const sql: Puzzel<1> = {
     <Opties legenda="Status" naam="status" soort="checkbox" opties={ALARMSTATUSSEN} aan={(o) => invoer.statussen.includes(o as never)}
       kies={(o) => zet({ statussen: ALARMSTATUSSEN.filter((s) => (s === o) !== invoer.statussen.includes(s)) })} />
     <Opties legenda="Telling" naam="methode" opties={TELMETHODEN} aan={(o) => invoer.methode === o} kies={(o) => zet({ methode: o as never })} />
-    <pre className="query" aria-label="Samengestelde query">{`SELECT ${invoer.methode}\nFROM sensorregister\nWHERE status IN (${invoer.statussen.map((s) => `'${s}'`).join(", ")})`}</pre>
+    <pre className="query" data-k="kader" aria-label="Samengestelde query">{`SELECT ${invoer.methode}\nFROM sensorregister\nWHERE status IN (${invoer.statussen.map((s) => `'${s}'`).join(", ")})`}</pre>
     <Display label="Actieve alarmen" alarm={!uitslag?.goed}>{uitslag && !uitslag.leeg ? telAlarmen(invoer.statussen, invoer.methode) : "–"}</Display>
   </>,
 };
@@ -40,8 +40,8 @@ const sql: Puzzel<1> = {
 const api: Puzzel<2> = {
   Bewijs: () => <>
     <p className="opdracht">Console C-02 krijgt antwoord, maar haar display blijft leeg.</p>
-    <div className="scherm"><h3>Oude opname, C-02 werkte</h3><pre>{'{\n  "alarm_code": "A-17",\n  "alarm_state": "OPEN"\n}'}</pre></div>
-    <div className="scherm"><h3>Nieuwe opname, C-02 blijft leeg</h3><pre>{'{\n  "code": "A-17",\n  "state": "OPEN"\n}'}</pre></div>
+    <div className="scherm" data-k="kader"><h3>Oude opname, C-02 werkte</h3><pre>{'{\n  "alarm_code": "A-17",\n  "alarm_state": "OPEN"\n}'}</pre></div>
+    <div className="scherm" data-k="kader"><h3>Nieuwe opname, C-02 blijft leeg</h3><pre>{'{\n  "code": "A-17",\n  "state": "OPEN"\n}'}</pre></div>
   </>,
   Velden: ({ invoer, zet, klaar, uitslag }) => <>
     <Tekst id="profiel" label="Contractprofiel" waarde={invoer.profiel} zet={(profiel) => zet({ profiel })} fout={Leeg(uitslag, invoer.profiel)} />
@@ -55,7 +55,7 @@ const AANSLUITINGEN = ["POMP-1", "POMP-2", "CONSOLE-03"];
 const firewall: Puzzel<3> = {
   Bewijs: () => <>
     <p className="opdracht">De controleconsole mist de pompstatus.</p>
-    <div className="scherm"><h3>Firewalllog</h3><pre>{"GEWEIGERD  POMP-1 → CONSOLE-03  8443\nGEWEIGERD  POMP-2 → CONSOLE-03  8443"}</pre></div>
+    <div className="scherm" data-k="kader"><h3>Firewalllog</h3><pre>{"GEWEIGERD  POMP-1 → CONSOLE-03  8443\nGEWEIGERD  POMP-2 → CONSOLE-03  8443"}</pre></div>
     <aside className="memo"><p><b>Onderhoudsbericht</b> De aansluitkaart ligt achter het enige in deze kamer dat water krijgt zonder leiding.</p></aside>
   </>,
   Velden: ({ invoer, zet, klaar, uitslag }) => <>
@@ -70,7 +70,7 @@ const firewall: Puzzel<3> = {
 const sonar: Puzzel<4> = {
   Bewijs: ({ klaar }) => <>
     <p className="opdracht">Alle tests slagen. Toch houdt SonarCloud de noodpatch tegen.</p>
-    <div className="scherm"><pre>{`Tests          geslaagd\nQuality gate   ${klaar ? "passed" : "failed"}`}</pre></div>
+    <div className="scherm" data-k="kader"><pre>{`Tests          geslaagd\nQuality gate   ${klaar ? "passed" : "failed"}`}</pre></div>
     <Tabel titel="Dekkingsrapport van de noodpatch" koppen={["Geval", "Door tests uitgevoerd"]} rijen={[["Druk onder de limiet", "Ja"], ["Druk gelijk aan de limiet", "Ja"], ["Druk boven de limiet", klaar ? "Ja" : "Nee"]]} />
   </>,
   Velden: ({ invoer, zet, klaar, uitslag }) => <>
@@ -91,13 +91,13 @@ function Drukmeter({ klaar, poging }: { klaar: boolean; poging: number }) {
   useEffect(() => { if (poging && !klaar) speel(); return () => clearTimeout(klok.current); }, [poging, klaar]);
   const waarde = klaar ? 46 : AFLOOP[stap].waarde;
   return <div className="drukmeter">
-    <svg viewBox="-60 -60 120 104" role="img" aria-label={`Drukmeter staat op ${waarde}`}>
+    <div className="wijzerplaat" data-k="ring"><svg viewBox="-60 -60 120 120" role="img" aria-label={`Drukmeter staat op ${waarde}`}>
       <circle r="57" fill="#f4f1e4" stroke="#1d2622" strokeWidth="4" />
       {Array.from({ length: 31 }, (_, i) => { const a = METER.hoek(30 + i), vijf = i % 5 === 0; return <g key={i} transform={`rotate(${a})`}><path d={`M0-50V${vijf ? -40 : -45}`} stroke={i > 20 ? "#d8412f" : "#1d2622"} strokeWidth={vijf ? 2 : 1} />{vijf && <text y="-30" textAnchor="middle" fontSize="8" fill="#1d2622" transform={`rotate(${-a} 0 -32)`}>{30 + i}</text>}</g>; })}
       <g className="naald" style={{ transform: `rotate(${METER.hoek(waarde)}deg)` }}><path d="M-2 10L0-46 2 10z" fill="#d8412f" /></g><circle r="5" fill="#1d2622" />
-    </svg>
+    </svg></div>
     <div><Display label="Druk" alarm={!klaar}>{waarde}</Display><p>{klaar ? "De meter blijft staan." : AFLOOP[stap].tekst}</p>
-      {!klaar && <button type="button" className="hendel hendel--klein" onClick={speel}>Herhaal de storing</button>}</div>
+      {!klaar && <button type="button" className="hendel hendel--klein" data-k="druk" data-kap="klein" onClick={speel}>Herhaal de storing</button>}</div>
   </div>;
 }
 const frontend: Puzzel<5> = {
@@ -118,8 +118,8 @@ const toggle: Puzzel<6> = {
     <p className="opdracht">De noodweergave is uitgerold, maar de operators zien haar nergens.</p>
     <p className="typeplaat"><span>Paneelnummer</span><b>NOOD-06</b></p>
     {sessie.dienstkaart
-      ? <aside className="scherm dienstkaart" data-testid="dienstkaart"><h3>Digitale dienstkaart</h3><p>Vrijgave in handen van dienstdoende beheerder Bart Bakker. Zijn tijdelijke code staat op het label op zijn laptop.</p></aside>
-      : <aside className="scherm dienstkaart dienstkaart--dicht"><h3>Digitale dienstkaart</h3><p>Geblokkeerd.</p></aside>}
+      ? <aside className="scherm dienstkaart" data-k="kader" data-testid="dienstkaart"><h3>Digitale dienstkaart</h3><p>Vrijgave in handen van dienstdoende beheerder Bart Bakker. Zijn tijdelijke code staat op het label op zijn laptop.</p></aside>
+      : <aside className="scherm dienstkaart dienstkaart--dicht" data-k="kader"><h3>Digitale dienstkaart</h3><p>Geblokkeerd.</p></aside>}
   </>,
   Velden: ({ invoer, zet, sessie, klaar, uitslag }) => <>
     <Tekst id="toggle" label="Togglenaam" waarde={invoer.toggle} zet={(toggle) => zet({ toggle })} uit={sessie.dienstkaart} fout={Leeg(uitslag, invoer.toggle)} />

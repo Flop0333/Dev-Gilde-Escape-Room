@@ -16,6 +16,7 @@ interface Props { nr: PaneelNr; host: HTMLElement; open: boolean; sessie: Sessie
  */
 export function Plaat({ nr, host, open, sessie, wijzig, toets, sluit }: Props) {
   const paneel = PANELEN[nr - 1], P = PUZZELS[nr], status = statusVanPaneel(nr, sessie.opgelost), klaar = status === "opgelost", stap2 = nr === 6 && sessie.dienstkaart, einde = nr === 6 && !!sessie.eind, id = useId();
+  const [trek, zetTrek] = useState(false), klok1 = useRef(0);
   const [uitslag, zetUitslag] = useState<(Uitslag & { poging: number }) | null>(null), [hint, zetHint] = useState<number | null>(null);
   const kop = useRef<HTMLHeadingElement>(null), verder = useRef<HTMLButtonElement>(null), form = useRef<HTMLFormElement>(null);
   const invoer = sessie.invoer[nr], hints = hintsVoor(nr, sessie);
@@ -31,7 +32,13 @@ export function Plaat({ nr, host, open, sessie, wijzig, toets, sluit }: Props) {
   }, [klaar, stap2, open, einde]);
 
   const zet = (deel: Partial<Invoer[PaneelNr]>) => wijzig({ ...sessie, invoer: { ...sessie.invoer, [nr]: { ...invoer, ...deel } } });
-  const verstuur = () => { if (klaar) return; const u = toets(nr); zetHint(null); zetUitslag({ ...u, poging: (uitslag?.poging ?? 0) + 1 }); };
+  // De uitslag komt op het moment dat de messchakelaar dichtslaat; daarna veert hij terug als het niet goed is.
+  const actueel = useRef({ toets, uitslag }); actueel.current = { toets, uitslag };
+  useEffect(() => () => clearTimeout(klok1.current), []);
+  const verstuur = () => {
+    if (klaar || trek) return; zetTrek(true);
+    klok1.current = window.setTimeout(() => { const { toets: f, uitslag: oud } = actueel.current; zetHint(null); zetUitslag({ ...f(nr), poging: (oud?.poging ?? 0) + 1 }); klok1.current = window.setTimeout(() => zetTrek(false), 450); }, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 320);
+  };
   // Geen echte formulierverzending: een afgeschermd venster (zoals een artifact) blokkeert die.
   const enter = (e: KeyboardEvent) => { if (e.key === "Enter" && e.target instanceof HTMLInputElement) { e.preventDefault(); verstuur(); } };
   const toonHint = () => { const n = hint === null ? 0 : (hint + 1) % hints.length; zetHint(n); if ((sessie.hints[nr] ?? 0) <= n) wijzig({ ...sessie, hints: { ...sessie.hints, [nr]: n + 1 } }); };
@@ -42,7 +49,7 @@ export function Plaat({ nr, host, open, sessie, wijzig, toets, sluit }: Props) {
     <header className="plaat__kop">
       <span className="plaat__nr">{paneel.code}</span>
       <h2 id={id} ref={kop} tabIndex={-1}><small>{paneel.onderwerp}</small> {einde ? "Controlekamer stabiel" : status === "geblokkeerd" ? "Geen spanning" : paneel.titel}</h2>
-      <span className="plaat__status"><i />{einde ? "Noodweergave actief" : klaar ? "Hersteld" : status === "beschikbaar" ? "Storing" : STATUS_TEKST[status]}</span>
+      <span className="plaat__status"><i data-k="lamp" data-aan={klaar} />{einde ? "Noodweergave actief" : klaar ? "Hersteld" : status === "beschikbaar" ? "Storing" : STATUS_TEKST[status]}</span>
     </header>
     {status === "geblokkeerd" ? <p className="plaat__slot"><StatusIcoon status="geblokkeerd" />Herstel eerst paneel {PANELEN[nr - 2].code}</p>
       : einde ? <Afsluiting tijd={klok(sessie.eind! - sessie.start)} sluit={() => sluit()} />
@@ -50,15 +57,15 @@ export function Plaat({ nr, host, open, sessie, wijzig, toets, sluit }: Props) {
         <div className="plaat__meting"><P.Bewijs {...props} /></div>
         <fieldset disabled={klaar} className="plaat__velden"><legend className="onzichtbaar">Bediening</legend><P.Velden {...props} /></fieldset>
         <div className="plaat__voet">
-          <div className="melding" role="status" data-soort={soort} data-testid="melding">
+          <div className="melding" data-k="kader" role="status" data-soort={soort} data-testid="melding">
             {hint !== null ? <p key={`h${hint}`}><b>Hint {hint + 1}</b>{hints[hint]}</p>
               : soort === "geen" ? null
               : <p key={uitslag?.poging ?? 0}>{!uitslag?.leeg && <b>{soort === "goed" ? "Vrijgegeven" : "Afgekeurd"}</b>}{uitslag?.melding ?? "Dit paneel is hersteld."}</p>}
           </div>
-          {!klaar && <Hintknop nr={nr} sessie={sessie} actief={hint !== null} open={open} druk={toonHint} />}
-          {klaar ? <button type="button" ref={verder} className="hendel hendel--verder" onClick={() => sluit(true)}>{sessie.opgelost === nr ? `Door naar paneel ${PANELEN[nr].code}` : "Terug naar de kamer"}</button>
-            : <button type="button" onClick={verstuur} className="hendel hendel--test">{nr === 1 ? "Voer proefmeting uit" : stap2 ? "Geef vrij met code" : "Test de oplossing"}</button>}
+          {!klaar ? <Hintknop nr={nr} sessie={sessie} actief={hint !== null} open={open} druk={toonHint} />
+          : <button type="button" ref={verder} data-k="druk" data-kap="verder" className="hendel hendel--verder" onClick={() => sluit(true)}>{sessie.opgelost === nr ? `Door naar paneel ${PANELEN[nr].code}` : "Terug naar de kamer"}</button>}
         </div>
+        <button type="button" onClick={verstuur} disabled={klaar} className="hefboom"><i data-k="hefboom" data-aan={trek || klaar} /><span>{nr === 1 ? "Voer proefmeting uit" : stap2 ? "Geef vrij met code" : "Test de oplossing"}</span></button>
       </form>}
   </section>;
   return createPortal(vlak, host);
@@ -67,5 +74,5 @@ export function Plaat({ nr, host, open, sessie, wijzig, toets, sluit }: Props) {
 function Hintknop({ nr, sessie, actief, open, druk }: { nr: PaneelNr; sessie: Sessie; actief: boolean; open: boolean; druk: () => void }) {
   const [, tik] = useState(0), rest = wachttijd(nr, sessie, Date.now()), wacht = rest > 0;
   useEffect(() => { if (!wacht || !open) return; const t = setInterval(() => tik((n) => n + 1), 500); return () => clearInterval(t); }, [wacht, open]);
-  return <button type="button" className="hintknop" data-actief={actief} aria-disabled={wacht} onClick={() => !wacht && druk()}>{wacht ? <>Hint over <span>{klok(rest + 999)}</span></> : actief && !(nr === 6 && sessie.dienstkaart) ? "Andere hint" : "Hint"}</button>;
+  return <button type="button" className="hintknop" data-k="druk" data-kap="hint" data-aan={actief} data-actief={actief} aria-disabled={wacht} onClick={() => !wacht && druk()}>{wacht ? <>Hint over <span>{klok(rest + 999)}</span></> : actief && !(nr === 6 && sessie.dienstkaart) ? "Andere hint" : "Hint"}</button>;
 }

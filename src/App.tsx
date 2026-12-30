@@ -93,7 +93,7 @@ export function App() {
       </header>
 
       <main ref={vloer} className={`vloer ${lijst && !open ? "vloer--lijst" : ""}`}>
-        <Kamer sessieId={sessie?.id ?? null} opgelost={opgelost} houders={HOUDERS} pauze={reset} verborgen={lijst && !!sessie} zoom={open} wijs={wijs} kies={kies} opFout={() => zetKamerUit(true)} />
+        <Kamer sessieId={sessie?.id ?? null} opgelost={opgelost} houders={HOUDERS} hosts={HOSTS} pauze={reset} verborgen={lijst && !!sessie} zoom={open} wijs={wijs} kies={kies} opFout={() => zetKamerUit(true)} />
         {sessie && PANELEN.map(({ nr }) => <Plaat key={sessie.id + nr} nr={nr} host={HOSTS[nr]} open={open === nr} sessie={sessie} wijzig={wijzig} toets={toets} sluit={sluit} />)}
         <div ref={stage} className="stage" hidden={!open || !vlak} />
         {sessie && !open && <Lijst opgelost={opgelost} kies={kies} />}

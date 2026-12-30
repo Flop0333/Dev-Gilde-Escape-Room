@@ -11,20 +11,20 @@ export function StatusIcoon({ status }: { status: Status }) {
 }
 
 const PLEK = "ck77.plek";
-interface Props { sessieId: string | null; opgelost: number; houders: Record<PaneelNr, HTMLElement>; opFout: () => void; pauze: boolean; verborgen: boolean; zoom: PaneelNr | null; wijs: { nr: PaneelNr } | null; kies: (nr: PaneelNr) => void }
+interface Props { sessieId: string | null; opgelost: number; houders: Record<PaneelNr, HTMLElement>; hosts: Record<PaneelNr, HTMLElement>; opFout: () => void; pauze: boolean; verborgen: boolean; zoom: PaneelNr | null; wijs: { nr: PaneelNr } | null; kies: (nr: PaneelNr) => void }
 
-export function Kamer({ sessieId, opgelost, houders, opFout, pauze, verborgen, zoom, wijs, kies }: Props) {
+export function Kamer({ sessieId, opgelost, houders, hosts, opFout, pauze, verborgen, zoom, wijs, kies }: Props) {
   const doek = useRef<HTMLCanvasElement>(null), laag = useRef<HTMLDivElement>(null), zaal = useRef<Zaal | null>(null), kiesRef = useRef(kies); kiesRef.current = kies;
   const [staat, zetStaat] = useState<"laden" | "klaar" | "fout">("laden"), [doel, zetDoel] = useState<PaneelNr | null>(null), [kant, zetKant] = useState<Kant>(null), [gelopen, zetGelopen] = useState(false);
   const actief = !!sessieId;
 
   useEffect(() => {
     let z: Zaal; const mis = () => { zetStaat("fout"); opFout(); };
-    try { z = new Zaal(doek.current!, laag.current!, houders, { opDoel: zetDoel, opKies: (nr) => kiesRef.current(nr), opKant: zetKant, opLoop: () => zetGelopen(true) }); } catch { mis(); return; }
+    try { z = new Zaal(doek.current!, laag.current!, houders, hosts, { opDoel: zetDoel, opKies: (nr) => kiesRef.current(nr), opKant: zetKant, opLoop: () => zetGelopen(true) }); } catch { mis(); return; }
     zaal.current = z; if (ONTWIKKEL) (window as { __zaal?: Zaal }).__zaal = z;
     z.laad().then(() => zetStaat("klaar"), (e) => { console.warn(e); mis(); });
     return () => { zaal.current = null; z.stop(); };
-  }, [houders]);
+  }, [houders, hosts]);
   // Plek onthouden, zodat een refresh je niet terugzet.
   useEffect(() => {
     const z = zaal.current; if (!z) return;

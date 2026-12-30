@@ -30,7 +30,7 @@ Het spel noemt de kennisbank bewust nergens tot het eindscherm. Ploegen mogen ze
 
 ## De kamer
 
-De speler staat midden in een ronde kamer. De panelen 01 tot en met 06 staan met de klok mee om je heen, dus draaien is genoeg. Opdracht, gegevens, knoppen, uitslag en hints van een puzzel staan allemaal op de console zelf.
+De speler staat midden in een ronde kamer. De panelen 01 tot en met 06 staan met de klok mee om je heen, dus draaien is genoeg. Opdracht, gegevens, knoppen, uitslag en hints van een puzzel staan allemaal op de console zelf. Statussen zet je om met tuimelschakelaars, keuzes maak je met drukknoppen en testen doe je met de grote messchakelaar rechts. Achter het venster kleurt de reactor van rood naar blauw naarmate er meer panelen zijn hersteld.
 
 - **Laptop:** sleep om rond te kijken of gebruik de pijltjes links en rechts. Klik op een paneel om in te zoomen, of druk op E. Met W, A, S en D loop je een paar passen. Esc zoomt weer uit.
 - **Telefoon of tablet:** sleep om rond te kijken en tik op een paneel. Met de knop linksonder loop je. Een geopend paneel vult daar het scherm en is te scrollen.
