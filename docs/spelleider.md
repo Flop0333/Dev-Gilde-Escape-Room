@@ -103,7 +103,7 @@ Speel het spel één keer zelf met iemand die de antwoorden niet kent, op een la
 - [ ] De bijdragelink op het eindscherm opent met een deelnemersaccount.
 - [ ] Alle zes items zijn vindbaar met woorden die op de panelen staan.
 - [ ] De 3D-kamer loopt vloeiend op de gebruikte laptops.
-- [ ] De ontwikkelknop *Vul juiste oplossing in* is niet zichtbaar in de gebruikte versie.
+- [ ] Alle teams klokken in met een ploegkaart en niet met *Dev mode*: die sleutel is altijd zichtbaar en vult antwoorden in.
 - [ ] De hintknop telt af en komt na vijf minuten vrij.
 - [ ] Paneel 01 wijst OPEN met `COUNT(*)` af, hoewel de uitkomst 2 is.
 - [ ] De naam van Bart verschijnt pas na de juiste toggle en doelgroep.

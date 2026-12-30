@@ -2,7 +2,6 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { build } from "vite";
 
-process.env.VITE_ONTWIKKEL = "1"; // prototype-link: met de knop die antwoorden invult
 await build({ logLevel: "warn", build: { outDir: "dist-los", assetsInlineLimit: 1e8, cssCodeSplit: false, modulePreload: false } });
 const lees = (pad) => readFileSync(new URL(`../dist-los/${pad}`, import.meta.url), "utf8");
 const veilig = (js) => js.replace(/<\/script/gi, "<\\/script");

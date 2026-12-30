@@ -9,7 +9,7 @@ import type { Uitslag } from "./spel/validatie";
 import { Spelleider } from "./Spelleider";
 import { Start } from "./Start";
 import { Plaat } from "./puzzels/Plaat";
-import { juisteInvoer, ONTWIKKEL } from "./ontwikkel";
+import { juisteInvoer } from "./ontwikkel";
 import { HINT_NA, wachttijd } from "./spel/hints";
 
 /** Elk paneel tekent in een eigen element, zodat het zonder verlies van invoer tussen de 3D-console en het platte beeld kan wisselen. */
@@ -83,7 +83,7 @@ export function App() {
   const bezig = sessie && open && open > opgelost ? { s: sessie, nr: open } : null;
 
   return (<>
-    {ONTWIKKEL && intro && sessie?.dev && <button className="knop knop--ontwikkel overslaan" onClick={vrij}>Intro overslaan</button>}
+    {intro && sessie?.dev && <button className="knop knop--ontwikkel overslaan" onClick={vrij}>Intro overslaan</button>}
     <div inert={bezet} data-bezet={bezet} className={`app ${sessie ? (intro ? "app--intro" : "") : "app--start"} ${open ? "app--paneel" : ""}`}>
       {sessie && <header className="balk">
         <h1 className="merk">{ploegVan(sessie.ploeg)?.naam ?? "Controlekamer 1977"}{sessie.dev && ", dev mode"}</h1>
@@ -93,7 +93,7 @@ export function App() {
           </div>
           <Klok sessie={sessie} />
           <nav className="balk__knoppen" aria-label="Spel">
-            {ONTWIKKEL && sessie.dev && bezig && <>
+            {sessie.dev && bezig && <>
               <button className="knop knop--ontwikkel" onClick={() => wijzig({ ...bezig.s, invoer: { ...bezig.s.invoer, [bezig.nr]: { ...bezig.s.invoer[bezig.nr], ...juisteInvoer(bezig.nr, bezig.s) } } })}>Vul juiste oplossing in</button>
               {(wachttijd(bezig.nr, bezig.s, Date.now()) > 0 || bezig.s.wachtTot > Date.now()) && <button className="knop knop--ontwikkel" onClick={() => wijzig({ ...bezig.s, wachtTot: 0, geopend: { ...bezig.s.geopend, [bezig.nr]: Date.now() - HINT_NA } })}>Wachttijd overslaan</button>}
             </>}
