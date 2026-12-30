@@ -1,0 +1,41 @@
+import type { PaneelNr } from "./panelen";
+import { LEGE_INVOER, toetsApi, toetsCode, toetsFirewall, toetsMeter, toetsSonar, toetsSql, toetsToggle, type Invoer, type Uitslag } from "./validatie";
+
+export interface Sessie {
+  versie: 1;
+  id: string;
+  start: number;
+  eind: number | null;
+  opgelost: number;
+  /** Paneel 06, stap 1 geslaagd: pas dan mag de dienstkaart zichtbaar worden. */
+  dienstkaart: boolean;
+  invoer: Invoer;
+}
+
+export function nieuweSessie(id: string, nu: number): Sessie {
+  return { versie: 1, id, start: nu, eind: null, opgelost: 0, dienstkaart: false, invoer: structuredClone(LEGE_INVOER) };
+}
+
+export const verstreken = (s: Sessie, nu: number) => Math.max(0, (s.eind ?? nu) - s.start);
+
+export function klok(ms: number): string {
+  const sec = Math.floor(ms / 1000), u = Math.floor(sec / 3600);
+  const mm = String(Math.floor(sec / 60) % 60).padStart(2, "0"), ss = String(sec % 60).padStart(2, "0");
+  return u ? `${u}:${mm}:${ss}` : `${mm}:${ss}`;
+}
+
+/** Test een paneel. Geeft de (eventueel bijgewerkte) sessie en de uitslag terug. */
+export function test(s: Sessie, nr: PaneelNr, nu: number): { sessie: Sessie; uitslag: Uitslag } {
+  if (nr !== s.opgelost + 1) return { sessie: s, uitslag: { goed: false, melding: nr <= s.opgelost ? "Dit paneel is al hersteld." : "Dit paneel is nog geblokkeerd." } };
+  const i = s.invoer;
+  if (nr === 6) {
+    if (!s.dienstkaart) {
+      const uitslag = toetsToggle(i[6]);
+      return { sessie: uitslag.goed ? { ...s, dienstkaart: true } : s, uitslag };
+    }
+    const uitslag = toetsCode(i[6].code);
+    return { sessie: uitslag.goed ? { ...s, opgelost: 6, eind: nu } : s, uitslag };
+  }
+  const uitslag = nr === 1 ? toetsSql(i[1]) : nr === 2 ? toetsApi(i[2]) : nr === 3 ? toetsFirewall(i[3]) : nr === 4 ? toetsSonar(i[4]) : toetsMeter(i[5]);
+  return { sessie: uitslag.goed ? { ...s, opgelost: nr } : s, uitslag };
+}
