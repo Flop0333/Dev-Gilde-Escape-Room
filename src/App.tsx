@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Afsluiting } from "./Afsluiting";
 import { Dialoog } from "./Dialoog";
 import { Kamer, Lijst } from "./Kamer";
-import { KennisbankKnop } from "./Kennisbank";
 import { ONDERSCHEPT, PANELEN, statusVanPaneel, TICKER, type PaneelNr } from "./spel/panelen";
 import { bewaar, huidige, koppel, laad, nieuweCode, openSessies, sleutel, verwijder } from "./spel/opslag";
 import { klok, nieuweSessie, test, verstreken, type Sessie } from "./spel/sessie";
@@ -45,6 +44,7 @@ export function App() {
 
   const opgelost = sessie?.opgelost ?? 0;
   const toets = (nr: PaneelNr): Uitslag => { const r = test(ref.current!, nr, Date.now()); if (r.sessie !== ref.current) wijzig(r.sessie); return r.uitslag; };
+  const kies = (nr: PaneelNr) => { if (statusVanPaneel(nr, ref.current?.opgelost ?? 0) !== "geblokkeerd") zetOpen(nr); };
   const sluit = () => { const klaar = open === 6 && ref.current?.eind; zetOpen(null); if (klaar) zetEinde(true); };
 
   return (
@@ -58,7 +58,6 @@ export function App() {
           </div>
           <Klok sessie={sessie} />
           <nav className="balk__knoppen" aria-label="Spel">
-            <KennisbankKnop />
             <button className="knop knop--weergave" aria-pressed={lijst} onClick={() => zetLijst(!lijst)}>Lijstweergave</button>
             {sessie.eind && <button className="knop" onClick={() => zetEinde(true)}>Eindscherm</button>}
             <button className="knop" onClick={() => zetReset(true)}>Opnieuw beginnen</button>
@@ -67,8 +66,8 @@ export function App() {
       </header>
 
       <main className={`vloer ${lijst ? "vloer--lijst" : ""}`}>
-        <Kamer opgelost={opgelost} actief={!!sessie} kies={zetOpen} />
-        {sessie && <Lijst opgelost={opgelost} kies={zetOpen} />}
+        <Kamer sessieId={sessie?.id ?? null} opgelost={opgelost} pauze={!!open || reset || (einde && !!sessie?.eind)} verborgen={lijst && !!sessie} kies={kies} />
+        {sessie && <Lijst opgelost={opgelost} kies={kies} />}
         {!sessie && <Start hervat={openSessies()} start={() => begin(nieuweSessie(nieuweCode(), Date.now()))} kies={begin} />}
       </main>
 

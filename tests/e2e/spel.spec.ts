@@ -1,11 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
 
-const kamer = (p: Page, nr: number) => p.locator(".hotspot").nth(nr - 1);
+/** De puzzels openen we via de gelijkwaardige lijst; het lopen heeft een eigen test. */
+const kamer = (p: Page, nr: number) => p.locator(".lijst button").nth(nr - 1);
 const dialoog = (p: Page) => p.getByRole("dialog");
 const toets = (p: Page) => dialoog(p).locator(".knop--test").click();
 const uitslag = (p: Page) => dialoog(p).locator(".uitslag");
 const terug = (p: Page) => dialoog(p).getByRole("button", { name: /Terug naar de kamer|Naar het eindscherm/ }).click();
-const start = async (p: Page) => { await p.goto("/"); await p.getByRole("button", { name: "Start", exact: true }).click(); };
+const start = async (p: Page) => { await p.goto("/"); await p.getByRole("button", { name: "Start", exact: true }).click(); await p.getByRole("button", { name: "Lijstweergave" }).click(); };
 const optie = (p: Page, naam: string) => dialoog(p).locator(".opties label").filter({ hasText: naam });
 
 async function los1(p: Page) { await kamer(p, 1).click(); await optie(p, "CLOSED").click(); await optie(p, "DISTINCT").click(); await toets(p); await terug(p); }
@@ -19,7 +20,7 @@ test("volledige ronde met valstrikken, vergrendeling en eindscherm", async ({ pa
   const fouten: string[] = []; p.on("pageerror", (e) => fouten.push(e.message)); p.on("console", (m) => m.type() === "error" && fouten.push(m.text()));
   await start(p);
   await expect(p.getByTestId("voortgang")).toHaveText("0 van 6 panelen opgelost");
-  await expect(p.locator('.hotspot[data-status="geblokkeerd"]')).toHaveCount(5);
+  await expect(p.locator('.lijst button[data-status="geblokkeerd"]')).toHaveCount(5);
   await kamer(p, 2).click({ force: true }); await expect(dialoog(p)).toHaveCount(0);
 
   // 01: valstrik OPEN + COUNT(*) geeft ook 2
@@ -31,7 +32,7 @@ test("volledige ronde met valstrikken, vergrendeling en eindscherm", async ({ pa
   await optie(p, "ACK").click(); await optie(p, "DISTINCT").click(); await toets(p);
   await expect(uitslag(p)).toContainText("Vrijgegeven"); await terug(p);
   await expect(p.getByTestId("ticker")).toHaveText("Console C-02 meldt een onbekend bericht.");
-  await expect(p.locator('.hotspot[data-status="beschikbaar"]')).toHaveCount(1);
+  await expect(p.locator('.lijst button[data-status="beschikbaar"]')).toHaveCount(1);
 
   // 02
   await kamer(p, 2).click(); await toets(p); await expect(uitslag(p)).toContainText("Vul het contractprofiel");
@@ -79,7 +80,7 @@ test("refresh behoudt voortgang, invoer en starttijd; reset vraagt bevestiging",
   const lees = () => p.evaluate(() => JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => k.startsWith("ck77.sessie."))!)!));
   const voor = await lees();
   await p.reload();
-  await expect(p.getByTestId("voortgang")).toHaveText("1 van 6 panelen opgelost"); expect((await lees()).start).toBe(voor.start);
+  await expect(p.getByTestId("voortgang")).toHaveText("1 van 6 panelen opgelost"); await p.getByRole("button", { name: "Lijstweergave" }).click(); expect((await lees()).start).toBe(voor.start);
   await kamer(p, 2).click(); await expect(p.getByLabel("Contractprofiel")).toHaveValue("half werk"); await p.keyboard.press("Escape");
   await p.getByRole("button", { name: "Opnieuw beginnen" }).click(); await dialoog(p).getByRole("button", { name: "Verder spelen" }).click();
   await expect(p.getByTestId("voortgang")).toHaveText("1 van 6 panelen opgelost");
@@ -108,13 +109,31 @@ test("volledig met het toetsenbord via de lijst", async ({ page: p }) => {
   await p.keyboard.press("Enter"); await expect(eerste).toBeFocused(); await expect(p.locator(".lijst button").nth(1)).toHaveAttribute("data-status", "beschikbaar");
 });
 
-test("ontbrekende en ingestelde kennisbanklink", async ({ page: p }) => {
-  await start(p); await p.getByRole("button", { name: "Open de kennisbank" }).click(); await expect(p.getByText("nog niet ingesteld")).toBeVisible();
-  await p.goto("/#spelleider"); await p.reload(); await expect(p.locator('.leider li[data-status="ontbreekt"]')).toHaveCount(2);
-  await p.route("**/workshop-config.js", (r) => r.fulfill({ contentType: "text/javascript", body: 'window.WORKSHOP_CONFIG={kennisbankUrl:"https://voorbeeld.sharepoint.com/start",bijdrageUrl:"https://voorbeeld.sharepoint.com/tip"}' }));
-  await p.reload(); await expect(p.locator('.leider li[data-status="ingesteld"]')).toHaveCount(2);
-  await p.goto("/"); const l = p.getByRole("link", { name: "Open de kennisbank" });
-  await expect(l).toHaveAttribute("href", "https://voorbeeld.sharepoint.com/start"); await expect(l).toHaveAttribute("target", "_blank");
+test("kennisbank blijft ongenoemd tijdens het spel", async ({ page: p }) => {
+  const schoon = async () => { expect(await p.locator("body").innerText()).not.toMatch(/kennisbank|sharepoint|zoekwoord/i); await expect(p.locator("a")).toHaveCount(0); await expect(p.getByText("Vul juiste oplossing in")).toHaveCount(0); };
+  await p.goto("/"); await schoon(); await start(p); await schoon();
+  for (const [nr, los] of [los1, los2, los3, los4, los5].entries()) { await kamer(p, nr + 1).click(); await schoon(); await p.keyboard.press("Escape"); await los(p); }
+  await kamer(p, 6).click(); await schoon();
+});
+
+test("ontbrekende en ingestelde bijdragelink", async ({ page: p }) => {
+  await p.goto("/#spelleider"); await expect(p.locator('.leider li[data-status="ontbreekt"]')).toHaveCount(1);
+  await p.route("**/workshop-config.js", (r) => r.fulfill({ contentType: "text/javascript", body: 'window.WORKSHOP_CONFIG={bijdrageUrl:"https://voorbeeld.sharepoint.com/tip"}' }));
+  await p.reload(); await expect(p.locator('.leider li[data-status="ingesteld"]')).toHaveCount(1);
+});
+
+test("lopen met het toetsenbord, botsen en paneel 01 openen in de kamer", async ({ page: p }) => {
+  test.setTimeout(90_000); await p.setViewportSize({ width: 640, height: 480 });
+  await p.goto("/"); await p.getByRole("button", { name: "Start", exact: true }).click(); await expect(p.locator(".vizier")).toBeVisible({ timeout: 40_000 });
+  const plek = () => p.evaluate(() => JSON.parse(sessionStorage.getItem("ck77.plek") ?? "null")?.plek as { x: number; z: number; yaw: number });
+  const loop = async (toets: string, klaar: (q: { x: number; z: number; yaw: number }) => boolean) => { await p.keyboard.down(toets); await expect.poll(async () => klaar(await plek()), { timeout: 30_000, intervals: [100] }).toBe(true); await p.keyboard.up(toets); };
+  // tussen pilaar en rekenkasten door, dan links om het bureau heen
+  await loop("KeyA", (q) => q.x < -2.35); await loop("KeyW", (q) => q.z < .3); await loop("KeyA", (q) => q.x < -3.3); await loop("KeyW", (q) => q.z < -2.6); await loop("KeyD", (q) => q.x > -3);
+  const open = p.getByRole("button", { name: /Open paneel 01/ });
+  await p.keyboard.down("ArrowUp"); await expect(open).toBeVisible({ timeout: 40_000 }); await p.waitForTimeout(1500); await p.keyboard.up("ArrowUp");
+  expect((await plek()).z).toBeGreaterThan(-4.6);   // de kast houdt je tegen
+  await p.keyboard.press("e"); await expect(dialoog(p).getByRole("heading", { level: 2 })).toHaveText("De alarmteller slaat op hol");
+  await p.keyboard.press("Escape"); const voor = await plek(); await p.reload(); await expect(p.locator(".vizier")).toBeVisible({ timeout: 40_000 }); expect((await plek()).x).toBeCloseTo(voor.x, 0);
 });
 
 for (const [naam, width, height] of [["laptop", 1366, 768], ["tablet", 820, 1100], ["telefoon", 375, 720]] as const) {

@@ -9,9 +9,9 @@ Ploegen herstellen zes panelen in vaste volgorde. Reken op 15 tot 18 minuten spe
 Een week vooraf:
 
 1. Publiceer de zes items uit [sharepoint-items.md](sharepoint-items.md) in de kennisbank.
-2. Vul de twee adressen in `workshop-config.js` in (zie [README](../README.md#kennisbank-instellen)).
-3. Open de app met `#spelleider` achter het adres. Beide regels moeten op *Ingesteld* staan. Open beide links met een **deelnemersaccount**, niet met een beheerdersaccount.
-4. Zoek met dat account op de zoekwoorden van elk paneel en controleer dat het juiste item bovenaan of dichtbij staat.
+2. Vul het adres om een tip bij te dragen in `workshop-config.js` in (zie [README](../README.md#bijdragelink-instellen)).
+3. Open de app met `#spelleider` achter het adres. De regel moet op *Ingesteld* staan. Open de link met een **deelnemersaccount**, niet met een beheerdersaccount.
+4. Zoek met dat account in de kennisbank op woorden uit elk paneel (zie de zoekwoorden per item) en controleer dat het juiste item bovenaan of dichtbij staat.
 5. Vraag Bart Bakker of hij tijdens de workshop vindbaar is, met zijn laptop bij zich.
 
 Op de dag zelf:
@@ -20,11 +20,20 @@ Op de dag zelf:
 2. Verdeel de dienstbriefjes **vóór de start**. Ploeg A krijgt het briefje voor ploeg B, ploeg B dat voor ploeg C, en de laatste ploeg dat voor ploeg A. Iedere ploeg kan dus meteen geholpen worden, ook als de andere ploeg zelf nog niet zo ver is. Bij één ploeg bewaart de spelleider het briefje.
 3. Leg de aansluitkaart achter de plantenbak. Er is één kaart voor alle ploegen: spelers lezen hem en laten hem liggen.
 4. Plak het label op de laptop van Bart.
-5. Zet per ploeg één laptop klaar op het startscherm.
+5. Zet per ploeg één laptop klaar op het startscherm, liefst met een muis.
 
 ## Wat je vertelt
 
-> Jullie zijn de nachtploeg van een kerncentrale in 1977. Hackers zitten in zes systemen. Herstel ze één voor één. De meeste kennis staat in de kennisbank, maar niet alles. Praat met elkaar en met andere ploegen. Een foute poging kost niets.
+> Jullie zijn de nachtploeg van een kerncentrale in 1977. Hackers zitten in zes systemen. Herstel ze één voor één. De panelen staan verspreid door de kamer. Niet alles wat je nodig hebt staat op het scherm. Praat met elkaar en met andere ploegen. Een foute poging kost niets.
+
+Het spel noemt de kennisbank bewust nergens tot het eindscherm. Ploegen mogen zelf bedenken dat de antwoorden daar staan. Zegt een ploeg na een paar minuten nog niets over de kennisbank, vraag dan: "Waar zou jullie gilde zoiets opschrijven?"
+
+## Lopen door de kamer
+
+- **Laptop:** W, A, S, D of de pijltjes om te lopen, Shift voor sneller. Klik in de kamer om met de muis rond te kijken (Esc laat de muis los), of sleep. E of een klik opent het paneel voor je.
+- **Telefoon of tablet:** loop met de knop linksonder en sleep om rond te kijken.
+- **Zonder lopen:** *Lijstweergave* opent dezelfde panelen vanuit een lijst. Handig bij bewegingsgevoeligheid of een trage laptop.
+- Boven elk paneel hangt een bord: amber is beschikbaar, groen is opgelost, grijs is geblokkeerd.
 
 ## Antwoordkaart
 
@@ -64,8 +73,10 @@ Na paneel 06 stopt de klok en verschijnt *Controlekamer stabiel*. Iedere ploeg v
 
 Speel het spel één keer zelf met iemand die de antwoorden niet kent, op een laptop en netwerk zoals tijdens de workshop:
 
-- [ ] Beide kennisbanklinks openen in een nieuw tabblad met een deelnemersaccount.
-- [ ] Alle zes items zijn vindbaar met de zoekwoorden op de panelen.
+- [ ] De bijdragelink op het eindscherm opent met een deelnemersaccount.
+- [ ] Alle zes items zijn vindbaar met woorden die op de panelen staan.
+- [ ] De 3D-kamer loopt vloeiend op de gebruikte laptops.
+- [ ] De ontwikkelknop *Vul juiste oplossing in* is niet zichtbaar in de gebruikte versie.
 - [ ] Paneel 01 wijst OPEN met `COUNT(*)` af, hoewel de uitkomst 2 is.
 - [ ] De naam van Bart verschijnt pas na de juiste toggle en doelgroep.
 - [ ] De drie papieren aanwijzingen liggen klaar en zijn leesbaar.

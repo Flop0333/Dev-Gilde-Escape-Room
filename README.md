@@ -1,6 +1,6 @@
 # Controlekamer 1977
 
-Nederlandstalige web-escape-room voor de lancering van de Developers Gilde-kennisbank. Ploegen herstellen zes panelen in een brandende controlekamer en zoeken daarvoor kennis in SharePoint, bij elkaar en in de ruimte.
+Nederlandstalige web-escape-room voor de lancering van de Developers Gilde-kennisbank. Ploegen lopen door een brandende 3D-controlekamer, herstellen zes verspreide panelen en zoeken daarvoor kennis in SharePoint, bij elkaar en in de ruimte.
 
 ## Starten
 
@@ -12,7 +12,7 @@ npm run dev        # lokaal ontwikkelen
 npm run build      # typecontrole en productiebuild in dist/
 npm run preview    # productiebuild bekijken
 npm test           # unittests van validatie en spelmechaniek
-npm run e2e        # browsertests op de productiebuild (eerst npm run build)
+npm run e2e        # browsertests op de productiebuild (eerst npm run build:los)
 npm run check      # build en alle tests achter elkaar
 ```
 
@@ -20,16 +20,15 @@ De browsertests gebruiken Playwright. Ontbreekt de browser, voer dan eenmalig `n
 
 `dist/` is volledig statisch en werkt op elke webhost, ook in een submap. `npm run build:los` maakt daarnaast één los HTML-bestand voor een prototype-link.
 
-## Kennisbank instellen
+## Ontwikkelmodus
 
-Vul de twee adressen in `public/workshop-config.js` in, of na het bouwen in `dist/workshop-config.js`. Opnieuw bouwen is dan niet nodig.
+Bij `npm run dev` en in de prototype-link heeft elke puzzel de knop *Vul juiste oplossing in*. Die vult alleen de velden; testen doe je zelf. `npm run build` levert een versie zonder deze knop. Gebruik die voor de workshop.
 
-| Instelling | Gebruikt voor |
-|---|---|
-| `kennisbankUrl` | Knop *Open de kennisbank* |
-| `bijdrageUrl` | Knop *Voeg jullie tip toe* op het eindscherm |
+## Bijdragelink instellen
 
-Alleen adressen met `https://` worden geaccepteerd. Zonder adres blijft het spel speelbaar en legt de knop uit dat de link ontbreekt. Open de app met `#spelleider` achter het adres om te zien wat nog mist en om de links te testen. Doe dat met een deelnemersaccount.
+Vul `bijdrageUrl` in `public/workshop-config.js` in, of na het bouwen in `dist/workshop-config.js`. Opnieuw bouwen is dan niet nodig. Dit is het adres achter *Voeg jullie tip toe* op het eindscherm. Tijdens het spel wordt de kennisbank bewust niet genoemd of gelinkt.
+
+Alleen adressen met `https://` worden geaccepteerd. Zonder adres blijft het spel speelbaar en legt de knop uit dat de link ontbreekt. Open de app met `#spelleider` achter het adres om dit te controleren, en test de link met een deelnemersaccount.
 
 ## Workshopmateriaal
 
@@ -43,24 +42,25 @@ Alleen adressen met `https://` worden geaccepteerd. Zonder adres blijft het spel
 |---|---|
 | `src/spel/` | Panelen, validatie, sessies en opslag, zonder React |
 | `src/puzzels/` | Dialoog en de zes puzzels |
-| `src/Kamer.tsx`, `src/Effecten.tsx` | Controlekamer met statusbordjes, vuur en rook |
-| `tools/scene/` | Blenderscripts die de twee kamerbeelden renderen |
+| `src/kamer3d/` | De beloopbare kamer in three.js: laden, belichting, vuur, lopen en botsen |
+| `tools/scene/` | Blenderscript dat de kamer bouwt en het licht berekent |
 | `tests/` | Unittests en browsertests |
 
 Voortgang staat per sessiecode in `localStorage`; elk tabblad onthoudt zijn eigen sessie. Er is geen server en er worden geen persoonsgegevens gevraagd.
 
 **Beperking:** de antwoorden worden in de browser gecontroleerd. Dat past bij een workshop met normaal gebruik van de interface, maar beschermt niet tegen het lezen van de broncode.
 
-### Kamerbeelden opnieuw renderen
+### De kamer aanpassen
+
+De kamer wordt met Blender gebouwd. Licht van tl-buizen, zwaailichten en vuur is vooraf berekend in aparte kanalen, zodat het spel ze per zone kan dimmen zonder zware lichtberekening op de laptop.
 
 ```bash
-pip install bpy pillow
-python tools/scene/textures.py /tmp/tex
-python tools/scene/room.py /tmp/tex /tmp/crisis.png crisis 2200 72
-python tools/scene/room.py /tmp/tex /tmp/kalm.png calm 2200 72
+pip install bpy numpy pillow scipy
+python tools/scene/textures.py /tmp/tex                # wijzerplaten en schema's
+python tools/scene/hal.py /tmp/hal 2048 28             # kamer en licht, ongeveer tien minuten
 ```
 
-Sla de resultaten als WebP op in `src/assets/`. Verplaats je panelen in de scène, pas dan ook de maten in `src/Kamer.tsx` aan.
+Kopieer `kamer.pak` en `kamer.json` naar `src/assets/hal/` en sla `licht.png` en de texturen daar op als WebP. Een snelle proef kan met `1024 8`.
 
 ## Taken
 

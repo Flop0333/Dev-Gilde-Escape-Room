@@ -121,7 +121,7 @@ const frontend: Puzzel<5> = {
 // ---------- 06 Feature toggle ----------
 const toggle: Puzzel<6> = {
   Bewijs: ({ sessie }) => <>
-    <p>De noodweergave is uitgerold, maar de operators zien haar nergens. Zoek op wat er bij dit paneelnummer hoort en schakel de weergave in.</p>
+    <p>De noodweergave is uitgerold, maar de operators zien haar nergens. Achterhaal wat er bij dit paneelnummer hoort en schakel de weergave in.</p>
     <p className="typeplaat"><span>Paneelnummer</span><b>NOOD-06</b></p>
     {sessie.dienstkaart
       ? <aside className="memo memo--dienst" data-testid="dienstkaart"><h3>Digitale dienstkaart</h3><p>Vrijgave in handen van dienstdoende beheerder Bart Bakker. Zijn tijdelijke code staat op het label op zijn laptop.</p></aside>

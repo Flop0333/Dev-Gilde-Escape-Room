@@ -1,15 +1,15 @@
 export type PaneelNr = 1 | 2 | 3 | 4 | 5 | 6;
 export type Status = "geblokkeerd" | "beschikbaar" | "opgelost";
 
-export interface Paneel { nr: PaneelNr; code: string; onderwerp: string; titel: string; zoekwoorden: string[] }
+export interface Paneel { nr: PaneelNr; code: string; onderwerp: string; titel: string }
 
 export const PANELEN: Paneel[] = [
-  { nr: 1, code: "01", onderwerp: "SQL", titel: "De alarmteller slaat op hol", zoekwoorden: ["sensorregister", "unieke alarmen"] },
-  { nr: 2, code: "02", onderwerp: "API", titel: "De oude console begrijpt het bericht niet", zoekwoorden: ["API-contract", "statusveld"] },
-  { nr: 3, code: "03", onderwerp: "Firewall", titel: "De pompstatus komt niet binnen", zoekwoorden: ["firewall", "pompstatus"] },
-  { nr: 4, code: "04", onderwerp: "SonarCloud", titel: "De noodpatch blijft hangen", zoekwoorden: ["SonarCloud", "quality gate", "dekking"] },
-  { nr: 5, code: "05", onderwerp: "Frontend", titel: "De meter loopt achteruit", zoekwoorden: ["live meter", "overlappende verversingen"] },
-  { nr: 6, code: "06", onderwerp: "Feature toggle", titel: "De noodweergave blijft verborgen", zoekwoorden: ["feature toggle", "noodweergave", "NOOD-06"] },
+  { nr: 1, code: "01", onderwerp: "SQL", titel: "De alarmteller slaat op hol" },
+  { nr: 2, code: "02", onderwerp: "API", titel: "De oude console begrijpt het bericht niet" },
+  { nr: 3, code: "03", onderwerp: "Firewall", titel: "De pompstatus komt niet binnen" },
+  { nr: 4, code: "04", onderwerp: "SonarCloud", titel: "De noodpatch blijft hangen" },
+  { nr: 5, code: "05", onderwerp: "Frontend", titel: "De meter loopt achteruit" },
+  { nr: 6, code: "06", onderwerp: "Feature toggle", titel: "De noodweergave blijft verborgen" },
 ];
 
 export const STATUS_TEKST: Record<Status, string> = { geblokkeerd: "Geblokkeerd", beschikbaar: "Beschikbaar", opgelost: "Opgelost" };

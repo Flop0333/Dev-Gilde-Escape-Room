@@ -9,7 +9,7 @@ Zes items om te kopiëren naar de kennisbank van het Developers Gilde.
 3. Geef ieder item het label **Oefening · Controlekamer 1977**, zodat niemand het voor een echte richtlijn aanziet.
 4. Neem de tekst letterlijk over. Voeg geen antwoorden toe van de papieren aanwijzingen of de puzzelschermen. Die staan bewust alleen daar.
 5. Publiceer minstens een dag vooraf: nieuwe items verschijnen soms pas later in de zoekresultaten.
-6. Zoek met een deelnemersaccount op de zoekwoorden en vul daarna de adressen in `workshop-config.js` in.
+6. Zoek met een deelnemersaccount op de zoekwoorden en vul daarna het bijdrage-adres in `workshop-config.js` in.
 
 ---
 

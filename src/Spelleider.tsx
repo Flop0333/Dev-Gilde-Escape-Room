@@ -1,7 +1,6 @@
 import { configStatus, link, type WorkshopConfig } from "./config";
 
 const VELDEN: { sleutel: keyof WorkshopConfig; naam: string; doel: string }[] = [
-  { sleutel: "kennisbankUrl", naam: "Kennisbank, startpagina", doel: "Knop ‘Open de kennisbank’ tijdens het spel" },
   { sleutel: "bijdrageUrl", naam: "Kennisbank, bijdragen", doel: "Knop ‘Voeg jullie tip toe’ op het eindscherm" },
 ];
 const TEKST = { ingesteld: "Ingesteld", ontbreekt: "Ontbreekt", ongeldig: "Ongeldig adres, begin met https://" };
@@ -12,7 +11,7 @@ export function Spelleider() {
     <main className="leider">
       <section className="papier">
         <h1>Workshopconfiguratie</h1>
-        <p>{klaar ? "Beide adressen zijn ingesteld. Test ze hieronder met een deelnemersaccount." : "Het spel is speelbaar, maar de workshop is nog niet compleet ingesteld."}</p>
+        <p>{klaar ? "Het adres is ingesteld. Test het hieronder met een deelnemersaccount." : "Het spel is speelbaar, maar de workshop is nog niet compleet ingesteld."}</p>
         <ul className="leider__lijst">
           {VELDEN.map((v) => { const s = configStatus(v.sleutel), url = link(v.sleutel); return (
             <li key={v.sleutel} data-status={s}>

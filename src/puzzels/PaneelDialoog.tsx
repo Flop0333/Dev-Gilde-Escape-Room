@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Dialoog } from "../Dialoog";
-import { KennisbankKnop } from "../Kennisbank";
+import { juisteInvoer, ONTWIKKEL } from "../ontwikkel";
 import { PANELEN, type PaneelNr } from "../spel/panelen";
 import type { Sessie } from "../spel/sessie";
 import type { Invoer, Uitslag } from "../spel/validatie";
@@ -34,11 +34,7 @@ export function PaneelDialoog({ nr, sessie, wijzig, toets, sluit }: { nr: Paneel
           <P.Bewijs {...props} />
         </div>
         <form ref={form} className="bediening" onKeyDown={enter} onSubmit={(e) => e.preventDefault()} noValidate>
-          <div className="kaartje">
-            <p><b>Zoekwoorden</b></p>
-            <ul>{paneel.zoekwoorden.map((z) => <li key={z}>{z}</li>)}</ul>
-            <KennisbankKnop />
-          </div>
+          {ONTWIKKEL && !klaar && <div className="ontwikkel"><span>Ontwikkelmodus</span><button type="button" className="knop" onClick={() => zet(juisteInvoer(nr, sessie))}>Vul juiste oplossing in</button></div>}
           <fieldset disabled={klaar} className="bediening__velden"><legend className="onzichtbaar">Oplossing</legend><P.Velden {...props} /></fieldset>
           <div className="uitslag" role="status" aria-live="polite" data-soort={klaar ? "goed" : uitslag ? (uitslag.goed ? "goed" : uitslag.leeg ? "leeg" : "fout") : "geen"}>
             {(uitslag || klaar) && <div key={uitslag?.poging ?? 0}>

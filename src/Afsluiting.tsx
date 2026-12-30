@@ -1,5 +1,5 @@
 import { Dialoog } from "./Dialoog";
-import { KennisbankKnop } from "./Kennisbank";
+import { BijdrageKnop } from "./Bijdrage";
 
 export function Afsluiting({ tijd, sluit }: { tijd: string; sluit: () => void }) {
   return (
@@ -19,7 +19,7 @@ export function Afsluiting({ tijd, sluit }: { tijd: string; sluit: () => void })
             <li><b>Voorbeeld</b> of link waarmee een ander direct verder kan.</li>
           </ul>
           <p>De klok staat al stil. Deze opdracht telt niet mee voor jullie eindtijd.</p>
-          <div className="rij"><KennisbankKnop soort="bijdrageUrl" tekst="Voeg jullie tip toe" groot /><button className="knop knop--groot" onClick={sluit}>Bekijk de kamer</button></div>
+          <div className="rij"><BijdrageKnop /><button className="knop knop--groot" onClick={sluit}>Bekijk de kamer</button></div>
         </div>
       </div>
     </Dialoog>

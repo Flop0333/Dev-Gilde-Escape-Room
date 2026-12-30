@@ -1,4 +1,4 @@
-export interface WorkshopConfig { kennisbankUrl: string; bijdrageUrl: string }
+export interface WorkshopConfig { bijdrageUrl: string }
 export type ConfigStatus = "ingesteld" | "ontbreekt" | "ongeldig";
 
 declare global { interface Window { WORKSHOP_CONFIG?: Partial<WorkshopConfig> } }
